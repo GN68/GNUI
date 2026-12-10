@@ -84,8 +84,9 @@ local function updateLabelPos(task)
 	if task.label and task.text then
 		task.label:alignment(task.textAlignment.x == -1 and "LEFT" or task.textAlignment.x == 0 and "CENTER" or "RIGHT")
 		local fineWidth = task.size.x-task.padding.x-task.padding.z+1
-		task.label:setWidth(task.wrapText and (fineWidth / task.scale + 2) or math.huge)
-		local textDim = client.getTextDimensions(task.jsonText, fineWidth / task.scale, task.wrapText)*(task.scale*1.1)
+		local maxWidth = task.wrapText and (fineWidth / task.scale + 2) or math.huge
+		task.label:setWidth(maxWidth)
+		local textDim = client.getTextDimensions(task.jsonText, maxWidth, task.wrapText)*(task.scale*1.1)
 		local align = task.textAlignment*0.5+0.5
 		task.label:setPos(
 			math.floor(math.lerp(-task.padding.x,task.padding.z,align.x) - task.size.x * (align.x)) + task.textOffset.x,
