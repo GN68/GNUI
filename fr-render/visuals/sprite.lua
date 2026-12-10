@@ -66,13 +66,25 @@ local function updateSprite(task)
 
 	local u1 = (w > 0) and math.floor(uv.x + du * (cL / w) + 0.5) or uv.x
 	local u2 = (w > 0) and math.floor(uv.z - du * (cR / w) + 0.5) or uv.z
-	local rw = math.max(1, u2 - u1)
-	u1 = math.clamp(u1, uv.x, math.max(uv.x, uv.z - rw))
+	local rw
+	if du >= 0 then
+		rw = math.max(1, u2 - u1)
+		u1 = math.clamp(u1, uv.x, math.max(uv.x, uv.z - rw))
+	else
+		rw = math.min(-1, u2 - u1)
+		u1 = math.clamp(u1, math.min(uv.x, uv.z - rw), uv.x)
+	end
 
 	local v1 = (h > 0) and math.floor(uv.y + dv * (cT / h) + 0.5) or uv.y
 	local v2 = (h > 0) and math.floor(uv.w - dv * (cB / h) + 0.5) or uv.w
-	local rh = math.max(1, v2 - v1)
-	v1 = math.clamp(v1, uv.y, math.max(uv.y, uv.w - rh))
+	local rh
+	if dv >= 0 then
+		rh = math.max(1, v2 - v1)
+		v1 = math.clamp(v1, uv.y, math.max(uv.y, uv.w - rh))
+	else
+		rh = math.min(-1, v2 - v1)
+		v1 = math.clamp(v1, math.min(uv.y, uv.w - rh), uv.y)
+	end
 
 	task.quad
 		:pos(-visX, -visY, -(task.layer - 1) * 1.001)

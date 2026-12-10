@@ -1348,7 +1348,7 @@ end
 ---@param box GNUI.Box
 ---@param clearDim boolean
 local function clearSubtreeQueue(box, clearDim)
-	if clearDim or not box.pendingDim then
+	if clearDim or (not box.pendingDim and not box.pendingVisual) then
 		if box.flaggedUpdate and box.canvas then
 			box.canvas.queueUpdate[box.flaggedUpdate] = nil
 		end

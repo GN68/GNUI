@@ -125,7 +125,7 @@ function TextFieldAPI.new(box,canvas,children)
 		end,self.id)
 		
 		self.canvas.KEY_INPUT:register(function (scancode, state)
-			if scancode == 341 then
+			if scancode == 341 or scancode == 345 then
 				ctrl = state ~= 0
 			end
 			if state == 1 or state == 2 then
@@ -213,9 +213,9 @@ function TextFieldAPI.new(box,canvas,children)
 						local from = self.editingField:sub(1,self.cursor):find("%s*%S*$")
 						self.editingField = self.editingField:sub(1,from-1)..self.editingField:sub(self.cursor+1,-1)
 						self.cursor = from-1
-					else
+					elseif self.cursor > 0 then
 						self.editingField = self.editingField:sub(1,self.cursor-1)..self.editingField:sub(self.cursor+1,-1)
-						self.cursor = math.max(self.cursor - 1,0)
+						self.cursor = self.cursor - 1
 					end
 					
 				elseif scancode == 261 then -- delete
@@ -232,10 +232,11 @@ function TextFieldAPI.new(box,canvas,children)
 		end,self.id)
 		
 		self.canvas.MOUSE_INPUT:register(function (button, state)
-			if not self:isPosInboundingBox(self.canvas.cursorPos) and state == 1 then
+			if self.canvas.hoveredBox == self then
+				return true
+			elseif state == 1 then
 				self:confirm()
 			end
-			return true
 		end,self.id)
 		self:updateTextField()
 	end,"__core")

@@ -204,62 +204,73 @@ local function processUnhandledInputCapture(box, event, ...)
 	return false
 end
 
----@param box GNUI.Box
+---@param canvas GNUI.Canvas
+---@param box GNUI.Box?
 ---@param event string
 ---@param ... any
 ---@return boolean?
-local function processInput(box, event, ...)
-	if not box then return end
-	local outs = box[event]:invoke(...)
-	for index, value in ipairs(outs) do
-		if value[1] then
-			return true
+local function processInput(canvas, box, event, ...)
+	if canvas then
+		local outs = canvas[event]:invoke(...)
+		for index, value in ipairs(outs) do
+			if value[1] then
+				return true
+			end
 		end
 	end
-	return processUnhandledInputCapture(box, "UNHANDLED_" .. event, ...)
+	if box and box ~= canvas then
+		local outs = box[event]:invoke(...)
+		for index, value in ipairs(outs) do
+			if value[1] then
+				return true
+			end
+		end
+	end
+	local target = box or canvas
+	if target then
+		return processUnhandledInputCapture(target, "UNHANDLED_" .. event, ...)
+	end
 end
 
 
 function Canvas:inputScroll(y, x)
-	processInput(self.hoveredBox, "SCROLL_INPUT", y, x, 0)
+	processInput(self, self.hoveredBox, "SCROLL_INPUT", y, x, 0)
 end
 
 ---@param scancode integer
 ---@param state integer
 function Canvas:inputKey(scancode, state)
-	if self.hoveredBox then
-		if state == 1 or state == 2 then
-			self.pressedButtons[scancode] = self.hoveredBox
-			local capture = processInput(self.hoveredBox, "KEY_INPUT", scancode, state)
-			return capture
-		elseif state == 0 then
-			if self.pressedButtons[scancode] then
-				processInput(self.pressedButtons[scancode], "KEY_INPUT", scancode, state)
-				self.pressedButtons[scancode] = nil
-			end
-		end
+	local target = self.hoveredBox or self
+	if state == 1 or state == 2 then
+		self.pressedButtons[scancode] = target
+		local capture = processInput(self, target, "KEY_INPUT", scancode, state)
+		return capture
+	elseif state == 0 then
+		local pressedTarget = self.pressedButtons[scancode] or target
+		self.pressedButtons[scancode] = nil
+		return processInput(self, pressedTarget, "KEY_INPUT", scancode, state)
 	end
 end
 
 function Canvas:inputChar(char)
-	local out = processInput(self.hoveredBox, "CHAR_INPUT", char)
+	local out = processInput(self, self.hoveredBox or self, "CHAR_INPUT", char)
 	return out
 end
 
 ---@param button integer
 ---@param state integer
 function Canvas:inputMouse(button, state)
-	if self.hoveredBox then
-		if state == 1 then
-			self.pressedButtons[button] = self.hoveredBox
-			processInput(self.hoveredBox, "MOUSE_INPUT", button, state)
-		elseif state == 0 then
-			if self.pressedButtons[button] then
-				if self.pressedButtons[button].canvas == self then
-					processInput(self.pressedButtons[button], "MOUSE_INPUT", button, state)
-				end
-				self.pressedButtons[button] = nil
-			end
+	local target = self.hoveredBox or self
+	if state == 1 then
+		self.pressedButtons[button] = target
+		processInput(self, target, "MOUSE_INPUT", button, state)
+	elseif state == 0 then
+		local pressedTarget = self.pressedButtons[button]
+		self.pressedButtons[button] = nil
+		if pressedTarget and pressedTarget.canvas == self then
+			processInput(self, pressedTarget, "MOUSE_INPUT", button, state)
+		else
+			processInput(self, nil, "MOUSE_INPUT", button, state)
 		end
 	end
 end
