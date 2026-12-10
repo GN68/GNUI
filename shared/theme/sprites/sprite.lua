@@ -209,13 +209,11 @@ function Sprite:setPadding(l, t, r, b)
 		self.padding = padding
 	end
 
-	local expand = self.style and self.style.expand or vec(0, 0, 0, 0)
-
 	self.display:setLabelPadding(self.box.visualID, self.labelID,
-		self.padding.x + expand.x,
-		self.padding.y + expand.y,
-		self.padding.z + expand.z,
-		self.padding.w + expand.w
+		self.padding.x,
+		self.padding.y,
+		self.padding.z,
+		self.padding.w
 	)
 	return self
 end
