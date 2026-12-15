@@ -1220,24 +1220,56 @@ end
 
 
 ---@param self GNUI.Box
----@return Vector4
 local function calculateBounds(self)
 	local size = self.finalSize
-	local finalBounds = vec(0, 0, size.x, size.y)
-	for index, value in ipairs(self.children) do
+	local bx1, by1, bx2, by2 = 0, 0, size.x, size.y
+	for _, value in ipairs(self.children) do
 		if not value.isClipped then
-			local childBounds = calculateBounds(value)
+			calculateBounds(value)
 			if not self.clipChildren then
-				finalBounds.x = math.min(finalBounds.x, childBounds.x)
-				finalBounds.y = math.min(finalBounds.y, childBounds.y)
-				finalBounds.z = math.max(finalBounds.z, childBounds.z)
-				finalBounds.w = math.max(finalBounds.w, childBounds.w)
+				local cb = value.bounds
+				local fx, fy = value.finalPos.x, value.finalPos.y
+				if cb.x + fx < bx1 then bx1 = cb.x + fx end
+				if cb.y + fy < by1 then by1 = cb.y + fy end
+				if cb.z + fx > bx2 then bx2 = cb.z + fx end
+				if cb.w + fy > by2 then by2 = cb.w + fy end
 			end
 		end
 	end
-	self.bounds = finalBounds
-	---@diagnostic disable-next-line: return-type-mismatch
-	return self.bounds + self.finalPos.xyxy
+	self.bounds.x = bx1
+	self.bounds.y = by1
+	self.bounds.z = bx2
+	self.bounds.w = by2
+end
+
+
+---@param box GNUI.Box
+local function updateAncestorBounds(box)
+	local p = box.parent
+	while p do
+		local size = p.finalSize
+		local bx1, by1, bx2, by2 = 0, 0, size.x, size.y
+		if not p.clipChildren then
+			for _, value in ipairs(p.children) do
+				if not value.isClipped then
+					local cb = value.bounds
+					local fx, fy = value.finalPos.x, value.finalPos.y
+					if cb.x + fx < bx1 then bx1 = cb.x + fx end
+					if cb.y + fy < by1 then by1 = cb.y + fy end
+					if cb.z + fx > bx2 then bx2 = cb.z + fx end
+					if cb.w + fy > by2 then by2 = cb.w + fy end
+				end
+			end
+		end
+		if p.bounds.x == bx1 and p.bounds.y == by1 and p.bounds.z == bx2 and p.bounds.w == by2 then
+			break
+		end
+		p.bounds.x = bx1
+		p.bounds.y = by1
+		p.bounds.z = bx2
+		p.bounds.w = by2
+		p = p.parent
+	end
 end
 
 
