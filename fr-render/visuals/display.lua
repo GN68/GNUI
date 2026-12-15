@@ -278,6 +278,8 @@ end
 function Display:setColor(visualID,r,g,b)
 	local vis = self.visuals[visualID]
 	if not vis then return end
+	if vis.color and vis.color.x == r and vis.color.y == g and vis.color.z == b then return end
+	vis.color = vec(r, g, b)
 	
 	for key, task in pairs(vis.tasks) do
 		task:setColor(r,g,b)
