@@ -257,7 +257,6 @@ function Display:setSize(visualID,x,y)
 			task:setSize(x,y)
 		end
 		
-		self:updateDimensions(vis.id)
 		self:flash(visualID)
 	end
 end
