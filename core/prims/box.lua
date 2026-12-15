@@ -311,10 +311,14 @@ function Box:setOffsetPos(x, y)
 	---@cast self GNUI.Box
 	local newPos = gncommon.vec2(x, y, self.offsetPos)
 	if newPos ~= self.offsetPos then
+		local dx = newPos.x - self.offsetPos.x
+		local dy = newPos.y - self.offsetPos.y
 		self.offsetPos = newPos
-		if self.parent then
+		if self.parent and (type(self.parent.layout) == "table" or self.parent.__type == "Container") then
 			self.parent:update("pos")
 		else
+			self.finalPos.x = self.finalPos.x + dx
+			self.finalPos.y = self.finalPos.y + dy
 			self:update("pos")
 		end
 	end
