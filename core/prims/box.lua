@@ -517,8 +517,16 @@ function Box:setSize(x, y)
 	---@cast self GNUI.Box
 	local newSize = gncommon.vec2(x, y, self.size)
 	if newSize ~= self.size then
+		local chgX = newSize.x ~= self.size.x
+		local chgY = newSize.y ~= self.size.y
 		self.size = newSize
-		self:update("dim")
+		if chgX and chgY then
+			self:update("dim")
+		elseif chgX then
+			self:update("dimX")
+		elseif chgY then
+			self:update("dimY")
+		end
 	end
 	return self
 end
