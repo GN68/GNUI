@@ -1318,13 +1318,26 @@ local function findUpdateRoot(box, dimX, dimY)
 	local root = box
 	local p = box.parent
 	while p do
-		if p.layout ~= "FIXED" or p.__type == "Container" or (root.sizing.x == "FILL" or root.sizing.y == "FILL") then
-			root = p
-		end
-		if (p.sizing.x == "FIXED" and p.sizing.y == "FIXED") then
+		local curIsFill = (cur.sizing.x == "FILL" or cur.sizing.y == "FILL")
+		local pCustom = (p.__type == "Container" or type(p.layout) == "table")
+		local pNonFixedLayout = (p.layout ~= "FIXED")
+
+		local pXChanges = (p.sizing.x ~= "FIXED") and (chgX or p.layout == "VERTICAL_WRAP" or pCustom)
+		local pYChanges = (p.sizing.y ~= "FIXED") and (chgY or p.layout == "HORIZONTAL_WRAP" or pCustom or (pXChanges and ((next(p.text) ~= nil and p.wrapText) or #p.children > 0)))
+
+		if not curIsFill and not pCustom and not pNonFixedLayout and not pXChanges and not pYChanges then
 			break
 		end
+
 		root = p
+		chgX = pXChanges
+		chgY = pYChanges
+
+		if not chgX and not chgY and p.sizing.x ~= "FILL" and p.sizing.y ~= "FILL" then
+			break
+		end
+
+		cur = p
 		p = p.parent
 	end
 	return root
