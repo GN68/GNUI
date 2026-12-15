@@ -52,7 +52,7 @@ function Display:newLabel(visualID)
 	local taskID = #vis.tasks+1
 	local self = {
 		
-		size = vec(0,0),
+		size = vis.size:copy(),
 		scale = 1,
 		padding = vec(0,0,0,0),
 		
@@ -105,7 +105,8 @@ end
 ---@param x number
 ---@param y number
 function Label:setSize(x,y)
-	self.size = vec(x,y)
+	if self.size.x == x and self.size.y == y then return end
+	self.size.x, self.size.y = x, y
 	updateLabelPos(self)
 end
 
