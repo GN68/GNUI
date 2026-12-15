@@ -28,6 +28,9 @@ function Display:newSprite(visualID)
 	local taskID = #vis.tasks+1
 	
 	local quad = vis.model:newSprite("task"..taskID)
+	if vis.color then
+		quad:color(vis.color.x, vis.color.y, vis.color.z)
+	end
 	local self = {
 		pos = vec(0, 0),
 		layer = 1,
