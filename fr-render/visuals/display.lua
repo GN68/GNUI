@@ -248,7 +248,9 @@ end
 function Display:setSize(visualID,x,y)
 	local vis = self.visuals[visualID]
 	if vis then
-		vis.size = vec(x,y)
+		if vis._hasSize and vis.size.x == x and vis.size.y == y then return end
+		vis._hasSize = true
+		vis.size.x, vis.size.y = x, y
 		for key, task in pairs(vis.tasks) do
 			task:setSize(x,y)
 		end
