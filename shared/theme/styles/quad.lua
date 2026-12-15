@@ -43,7 +43,7 @@ Theme._registerImporter("quad",function (style)
 		quad.uv = vec(0,0,size.x,size.y)
 	end
 	quad.sizing = style.sizing or quad.sizing
-	if quad.sizing == "FIXED" then
+	if quad.sizing ~= "STRETCH" then
 		quad.minSize = util.getTextureSize(style.texturePath)
 	end
 	-- default layout
