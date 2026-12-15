@@ -265,6 +265,8 @@ end
 function Display:setVisible(visualID,visible)
 	local vis = self.visuals[visualID]
 	if not vis then return end
+	if vis.visible == visible then return end
+	vis.visible = visible
 	self:flash(visualID)
 	vis.model:setVisible(visible)
 end
