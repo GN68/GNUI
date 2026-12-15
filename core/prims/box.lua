@@ -1273,16 +1273,13 @@ local function updateAncestorBounds(box)
 end
 
 
----Calculates the bounding box for this box and its children.
+---Calculates the bounding box for this box and its children, propagating changes up to ancestors.
 ---@generic self
 ---@param self self
 ---@return self
 function Box:calculateBounds()
-	if self.canvas then
-		calculateBounds(self.canvas)
-	else
-		calculateBounds(self)
-	end
+	calculateBounds(self)
+	updateAncestorBounds(self)
 	return self
 end
 
@@ -1301,13 +1298,23 @@ end
 -- ────────────────────────-< UPDATERS >-────────────────────────--
 
 
----@param box    GNUI.Box
----@param hasDim boolean   true when sizes / content changed
+---@param box  GNUI.Box
+---@param dimX boolean
+---@param dimY boolean
 ---@return GNUI.Box
-local function findUpdateRoot(box, hasDim)
-	if not hasDim then
+local function findUpdateRoot(box, dimX, dimY)
+	if not dimX and not dimY then
 		return box
 	end
+	local chgX = dimX
+	local chgY = dimY
+	if chgX and box.sizing.y ~= "FIXED" and ((next(box.text) ~= nil and box.wrapText) or #box.children > 0 or type(box.layout) == "table") then
+		chgY = true
+	end
+	if chgY and box.sizing.x ~= "FIXED" and (box.layout == "VERTICAL_WRAP" or #box.children > 0 or type(box.layout) == "table") then
+		chgX = true
+	end
+
 	local root = box
 	local p = box.parent
 	while p do
