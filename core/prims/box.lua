@@ -1149,32 +1149,17 @@ end
 ---@param pos Vector2
 ---@return boolean
 function Box:isPosInboundingBox(pos)
-	local bounds = self:getGlobalBounds()
-
-	local globalPos = bounds.xy
-	local otherEnd = bounds.zw
-
-	if pos.x >= globalPos.x and pos.x <= otherEnd.x and pos.y >= globalPos.y and
-		 pos.y <= otherEnd.y then
-		return true
-	end
-	return false
+	local b = self.bounds
+	local ax, ay = self.absPos.x, self.absPos.y
+	return pos.x >= b.x + ax and pos.x <= b.z + ax and pos.y >= b.y + ay and pos.y <= b.w + ay
 end
 
 
 ---@param pos Vector2
 ---@return boolean
 function Box:isPosInBox(pos)
-	local gpos = self:getGlobalPos()
-
-	local start = gpos.xy
-	local otherEnd = gpos.xy + self.finalSize
-
-	if pos.x >= start.x and pos.x <= otherEnd.x and pos.y >= start.y and
-		 pos.y <= otherEnd.y then
-		return true
-	end
-	return false
+	local ax, ay = self.absPos.x, self.absPos.y
+	return pos.x >= ax and pos.x <= ax + self.finalSize.x and pos.y >= ay and pos.y <= ay + self.finalSize.y
 end
 
 
@@ -1316,6 +1301,7 @@ local function findUpdateRoot(box, dimX, dimY)
 	end
 
 	local root = box
+	local cur = box
 	local p = box.parent
 	while p do
 		local curIsFill = (cur.sizing.x == "FILL" or cur.sizing.y == "FILL")
@@ -1365,20 +1351,26 @@ local function queueBox(box, dim, pos, visual)
 end
 
 
----@param ... GNUI.Box.Flags
+---@param ... GNUI.Box.Flags|"dimX"|"dimY"
 function Box:update(...)
-	local hasDim = false
+	local dimX = false
+	local dimY = false
 	local hasPos = false
 	local hasVisual = false
 
-
-	for _, flag in ipairs({ ... }) do
+	for i = 1, select("#", ...) do
+		local flag = select(i, ...)
 		if flag == "dim" then
-			hasDim = true
+			dimX = true
+			dimY = true
+		elseif flag == "dimX" then
+			dimX = true
+		elseif flag == "dimY" then
+			dimY = true
 		elseif flag == "text" then
-			if self.sizing.x ~= "FIXED" or self.sizing.y ~= "FIXED" then
-				hasDim = true
-			else
+			if self.sizing.x ~= "FIXED" then dimX = true end
+			if self.sizing.y ~= "FIXED" then dimY = true end
+			if not dimX and not dimY then
 				hasVisual = true
 			end
 		elseif flag == "pos" then
@@ -1386,17 +1378,20 @@ function Box:update(...)
 		elseif flag == "color" then
 			hasVisual = true
 		elseif flag == "visibility" then
-			hasDim = true
+			dimX = true
+			dimY = true
 			hasPos = true
 		end
 	end
+
+	local hasDim = dimX or dimY
 
 	-- A dimension change always forces a position re-solve too,
 	-- because new sizes shift where everything sits.
 	if hasDim then hasPos = true end
 
 	if hasDim or hasPos then
-		local root = findUpdateRoot(self, hasDim)
+		local root = findUpdateRoot(self, dimX, dimY)
 		queueBox(root, hasDim, hasPos, false)
 	end
 
@@ -1542,9 +1537,22 @@ function Box:_solveFit(isY)
 		local textComp = 0
 
 		if next(self.text) ~= nil then
+			local str = self.text[next(self.text)] or ""
 			local availW = isY and ((self.finalSize.x - padding.x - padding.z) / self.textScale) or math.huge
-			local ts = utils.getTextSize(self.text[next(self.text)] or "", availW, self.wrapText) * self.textScale
-			textComp = isY and ts.y or ts.x
+			local effW = self.wrapText and availW or math.huge
+			local c = isY and self._tmCacheY or self._tmCacheX
+			local rawTs
+			if c and c.str == str and c.w == effW and c.wrap == self.wrapText then
+				rawTs = c.ts
+			else
+				rawTs = utils.getTextSize(str, availW, self.wrapText)
+				if isY then
+					self._tmCacheY = { str = str, w = effW, wrap = self.wrapText, ts = rawTs }
+				else
+					self._tmCacheX = { str = str, w = effW, wrap = self.wrapText, ts = rawTs }
+				end
+			end
+			textComp = (isY and rawTs.y or rawTs.x) * self.textScale
 		end
 
 		local parallel = (self.layout == (isY and "VERTICAL" or "HORIZONTAL"))
