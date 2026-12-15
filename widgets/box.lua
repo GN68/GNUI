@@ -113,9 +113,7 @@ function BoxAPI.parse(layout, canvas, children, extraParser)
 	if t == "string" or t == "nil" then
 		box:setStyleVariant(layout.style)
 	else
-		if layout.style then
-			Theme.applyStyle(layout.style,box,1)
-		end
+		Theme.applyStyle(layout.style,box,1)
 	end
 	
 	
