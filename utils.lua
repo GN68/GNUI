@@ -13,23 +13,36 @@ local util = {}
 
 
 local NEXTLINE_PLACEHOLDER = "!b4z1n6@"
+local widthTextCache = {}
+local widthTextCacheCount = 0
 ---converts json text into normal string
 ---@param text string
 ---@return string
 local function getWidthAccurateText(text)
-	local jsonText = text
-	if type(text) == "string" then
-		jsonText = {text=jsonText}
+	local isStr = type(text) == "string"
+	if isStr then
+		local cached = widthTextCache[text]
+		if cached then return cached end
 	end
+	local jsonText = isStr and {text=text} or text
 	local name = (toJson(jsonText):gsub("\\n",NEXTLINE_PLACEHOLDER))
 	name = name:gsub(" ","..") -- workaround to make sure spaces are counted towards width
 	local ok, item = pcall(world.newItem,"egg[item_name='"..name.."']")
+	local out
 	if ok then
-		local out = item:getName():gsub(NEXTLINE_PLACEHOLDER,"\n")
-		return out
+		out = item:getName():gsub(NEXTLINE_PLACEHOLDER,"\n")
 	else
-		return toJson(text)
+		out = toJson(text)
 	end
+	if isStr then
+		if widthTextCacheCount >= 512 then
+			widthTextCache = {}
+			widthTextCacheCount = 0
+		end
+		widthTextCache[text] = out
+		widthTextCacheCount = widthTextCacheCount + 1
+	end
+	return out
 end
 
 
