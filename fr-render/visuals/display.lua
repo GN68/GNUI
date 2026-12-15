@@ -234,7 +234,9 @@ end
 function Display:setPos(visualID,x,y)
 	local vis = self.visuals[visualID]
 	if vis then
-		vis.pos = vec(x,y)
+		if vis._hasPos and vis.pos.x == x and vis.pos.y == y then return end
+		vis._hasPos = true
+		vis.pos.x, vis.pos.y = x, y
 		self:updateDimensions(vis.id)
 		self:flash(visualID)
 	end
