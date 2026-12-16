@@ -752,6 +752,12 @@ function Box:setSprite(sprite, layer)
 	return self
 end
 
+---Gets the sprite of this box. boxes can have more than one sprite, so giving an index will give you that corresponding index's sprite, by default, it gives you the first one assigned to it.
+---@param index integer?
+---@return GNUI.Sprite?
+function Box:getSprite(index)
+	return self.sprites[index or 1]
+end
 
 ---Sets the style of the sprite of this box, if no sprite exists, it will create one for that given style
 ---
