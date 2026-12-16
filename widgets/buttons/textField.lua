@@ -382,7 +382,7 @@ function TextField:updateTextField()
 	local suffix = self.suffix or ""
 	if self.down then
 		if not self.validator or self.validator(self.editingField) then
-			self.FIELD_CHANGED:invoke()
+			self.FIELD_CHANGED:invoke(self.editingField)
 		end
 		self:setText(prefix ..self.editingField:sub(1,self.cursor) .. "|" .. self.editingField:sub(self.cursor+1,-1) .. suffix)
 	else
