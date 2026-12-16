@@ -170,7 +170,7 @@ return {
 					border = vec(1, 1, 1, 2),
 					padding = vec(2, 0, 2, -1),
 					minSize = vec(9, 13),
-					textAlignment = vec(-1, 1),
+					textAlignment = vec(-1, 0),
 				},
 				normal = {
 					type = "nineslice",
@@ -179,7 +179,7 @@ return {
 					border = vec(1, 1, 1, 2),
 					padding = vec(2, 0, 2, -1),
 					minSize = vec(9, 13),
-					textAlignment = vec(-1, 1),
+					textAlignment = vec(-1, 0),
 				},
 				active = {
 					type = "nineslice",
@@ -188,7 +188,7 @@ return {
 					border = vec(1, 1, 1, 2),
 					padding = vec(2, 0, 2, -1),
 					minSize = vec(9, 13),
-					textAlignment = vec(-1, 1),
+					textAlignment = vec(-1, 0),
 				},
 				invalid = {
 					type = "nineslice",
@@ -197,7 +197,7 @@ return {
 					border = vec(1, 1, 1, 2),
 					padding = vec(2, 0, 2, -1),
 					minSize = vec(9, 13),
-					textAlignment = vec(-1, 1),
+					textAlignment = vec(-1, 0),
 				},
 			},
 		},
