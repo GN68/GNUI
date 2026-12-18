@@ -11,7 +11,7 @@ local Layout = require(cfg.LAYOUT .. ".init") ---@type GNUI.LayoutAPI
 local utils = require(cfg.UTILS) ---@type GNUI.utils
 
 ---@class Event.GNUI.Button.ValueChanged : GN.Event
----@field register fun(self,func:fun(value: number))
+---@field register fun(self,func:fun(value: number),identifier: any?)
 
 
 ---@class GNUI.Widget.SliderAPI
