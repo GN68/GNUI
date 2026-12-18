@@ -113,6 +113,27 @@ return {
 					textColor = "#C4C4C4",
 				},
 			},
+			
+			flat = {
+				normal = {
+					type = "quad",
+					texturePath = atlas,
+					uv = vec(2,11,2,11),
+					sizing="STRETCH"
+				},
+				hovered =  {
+					type = "quad",
+					texturePath = atlas,
+					uv = vec(2,11,2,11),
+					sizing="STRETCH"
+				},
+				pressed =  {
+					type = "quad",
+					texturePath = atlas,
+					uv = vec(2,11,2,11),
+					sizing="STRETCH"
+				},
+			},
 		},
 		slider = {
 			default = {
