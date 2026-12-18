@@ -208,12 +208,11 @@ end
 ---Sets the alignment of the given label
 ---@param visualID integer
 ---@param taskID integer
----@param x number
----@param y number
-function Display:setLabelScale(visualID,taskID,s)
+---@param scale number
+function Display:setLabelScale(visualID,taskID,scale)
 	local task = self:getTask(visualID,taskID)
 	if not task then return end
-	task.scale = s
+	task.scale = scale
 	updateLabelText(task)
 	updateLabelPos(task)
 end
