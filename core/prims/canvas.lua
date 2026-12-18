@@ -48,7 +48,6 @@ local CanvasAPI = {}
 ---A root node for boxes,
 ---this class also exposes all the input methods for the framework to connect to
 ---@class GNUI.Canvas : GNUI.Box
----@field display GNUI.Render.Display
 ---@field queueUpdate GNUI.Box[]
 ---@field hoveredBox GNUI.Box
 ---@field pressedButtons GNUI.Box[]

@@ -58,6 +58,7 @@ local BoxAPI = {}
 ---| "visibility"
 
 ---@class GNUI.Box
+---@field display GNUI.Render.Display
 ---
 ---@field offsetPos Vector2
 ---@field pos Vector2
@@ -314,6 +315,7 @@ function Box:setOffsetPos(x, y)
 		local dx = newPos.x - self.offsetPos.x
 		local dy = newPos.y - self.offsetPos.y
 		self.offsetPos = newPos
+---@diagnostic disable-next-line: undefined-field
 		if self.parent and (type(self.parent.layout) == "table" or self.parent.__type == "Container") then
 			self.parent:update("pos")
 		else
@@ -368,6 +370,7 @@ end
 ---Returns the global bounding box (left, top, right, bottom) of this box and its children.
 ---@return Vector4
 function Box:getGlobalBounds()
+---@diagnostic disable-next-line: return-type-mismatch
 	return self.bounds + self.absPos.xyxy
 end
 
@@ -1081,6 +1084,7 @@ end
 ---@param self self
 ---@return self
 function Box:setColor(r, g, b)
+	---@cast self GNUI.Box
 	local clr = gncommon.vec3(r, g, b)
 	if self.color ~= clr then
 		self.color = clr
@@ -1311,6 +1315,7 @@ local function findUpdateRoot(box, dimX, dimY)
 	local p = box.parent
 	while p do
 		local curIsFill = (cur.sizing.x == "FILL" or cur.sizing.y == "FILL")
+---@diagnostic disable-next-line: undefined-field
 		local pCustom = (p.__type == "Container" or type(p.layout) == "table")
 		local pNonFixedLayout = (p.layout ~= "FIXED")
 
@@ -1352,7 +1357,7 @@ local function queueBox(box, dim, pos, visual)
 		local q = box.canvas.queueUpdate
 		local id = #q + 1
 		q[id] = box
-		box.flaggedUpdate = id
+		box.flaggedUpdate = true
 	end
 end
 
