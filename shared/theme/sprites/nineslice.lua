@@ -323,6 +323,10 @@ function Nineslice:applyAll(style)
 	if align then
 		self:setTextAlignment(align.x, align.y)
 	end
+	if self.box then
+		if self.box.wrapText ~= nil then self:setWrapText(self.box.wrapText) end
+		if self.box.textScale ~= nil then self:setTextScale(self.box.textScale) end
+	end
 	
 	self:applyDimensions()
 end

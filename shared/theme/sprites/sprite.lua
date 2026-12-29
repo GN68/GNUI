@@ -80,16 +80,22 @@ end
 ---@param box GNUI.Box
 ---@param layer (integer)?
 function Sprite:setBox(box, layer)
-	if self.taskID then
-		self.display:removeSprite(box.visualID,self.taskID)
+	if self.taskID and self.box and self.display then
+		self.display:removeSprite(self.box.visualID, self.taskID)
+	end
+	if self.labelID and self.box and self.display then
+		self.display:removeLabel(self.box.visualID, self.labelID)
+	end
+	self.index = layer or #box.sprites + 1
+	local existing = box.sprites[self.index]
+	if existing and existing ~= self and existing.free then
+		existing:free()
 	end
 	self.layer = layer
 	self.display = box.canvas.display
 	self.taskID = box.canvas.display:newSprite(box.visualID)
 	self.labelID = box.canvas.display:newLabel(box.visualID)
 	self.box = box
-
-	self.index = layer or #box.sprites + 1
 
 	box.sprites[self.index] = self
 	box:recalculateMargin()
@@ -312,6 +318,10 @@ function Sprite:applyAll(style)
 	local align = (self.box and self.box.textAlignment) or (style and style.textAlignment)
 	if align then
 		self:setTextAlignment(align.x, align.y)
+	end
+	if self.box then
+		if self.box.wrapText ~= nil then self:setWrapText(self.box.wrapText) end
+		if self.box.textScale ~= nil then self:setTextScale(self.box.textScale) end
 	end
 end
 

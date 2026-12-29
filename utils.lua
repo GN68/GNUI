@@ -4,109 +4,159 @@
 / /_/ / /|  /  desc: meant to be refactored to the existing framework/library
 \____/_/ |_/ source: link ]]
 
---- fixes emoji width to be 8 pixels wide
-local EMOJI_WIDTH_PATCH = false
-
 ---@class GNUI.utils
 local util = {}
 
+local textureSizeCache = {}
+local measureFont = nil
+local measureTextObj = nil
 
-
-local NEXTLINE_PLACEHOLDER = "!b4z1n6@"
----converts json text into normal string
----@param text string
----@return string
-local function getWidthAccurateText(text)
-	local jsonText = text
-	if type(text) == "string" then
-		jsonText = {text=jsonText}
+local function getMeasureTextObj()
+	local font = love.graphics.getFont()
+	if not measureTextObj or measureFont ~= font then
+		measureFont = font
+		measureTextObj = love.graphics.newText(font)
 	end
-	local name = (toJson(jsonText):gsub("\\n",NEXTLINE_PLACEHOLDER))
-	name = name:gsub(" ","..") -- workaround to make sure spaces are counted towards width
-	local ok, item = pcall(world.newItem,"egg[item_name='"..name.."']")
-	if ok then
-		local out = item:getName():gsub(NEXTLINE_PLACEHOLDER,"\n")
-		return out
-	else
-		return toJson(text)
-	end
+	return measureTextObj
 end
 
+---@param content string|table
+---@return string
+local function flattenText(content)
+	if type(content) == "string" then
+		return content
+	elseif type(content) == "table" then
+		local parts = {}
+		for i = 1, #content do
+			local item = content[i]
+			if type(item) == "table" and item.text then
+				parts[#parts + 1] = tostring(item.text)
+			elseif type(item) == "string" then
+				parts[#parts + 1] = item
+			end
+		end
+		return table.concat(parts)
+	end
+	return tostring(content or "")
+end
 
 ---@return Vector2
 function util.getScreenSize()
-	return client:getWindowSize()/client:getGuiScale()
+	local x, y, w, h = love.window.getSafeArea()
+	return vec(w, h)
 end
-
-
-function util.getTextureSize(path)
-	return textures[path]:getDimensions()
-end
-
 
 ---@param path string
 ---@return string[]
 function util.listFiles(path)
-	return listFiles(path,true)
+	return listFiles(path, true)
 end
-
 
 ---@return string
 function util.getClipboard()
-	return host:getClipboard()
-end
-
-
----@param content string
----@param maxWidth any
----@param wrap any
----@return Vector2
-function util.getTextSize(content, maxWidth, wrap)
-	content = getWidthAccurateText(content)
-	
-	return client.getTextDimensions(content, maxWidth+1, wrap):sub(1)
+	return love.system.getClipboardText() or ""
 end
 
 ---@param text string
----@return integer
+function util.setClipboard(text)
+	if love.system and love.system.setClipboardText then
+		love.system.setClipboardText(tostring(text or ""))
+	end
+end
+
+---@param path string
+---@return Vector2
+function util.getTextureSize(path)
+	local cached = textureSizeCache[path]
+	if cached then
+		return cached:copy()
+	end
+	local img = love.graphics.newImage(path, { dpiscale = 1 }) -- force dpi scale
+	local size = vec(img:getWidth(), img:getHeight())
+	textureSizeCache[path] = size
+	return size:copy()
+end
+
+---@param content string|table
+---@param maxWidth number?
+---@param wrap boolean?
+---@return Vector2
+function util.getTextSize(content, maxWidth, wrap)
+	local plain = flattenText(content)
+	if plain == "" then
+		local font = love.graphics.getFont()
+		return vec(0, font and font:getHeight() or 0)
+	end
+	local textObj = getMeasureTextObj()
+	if wrap == false then
+		textObj:set(plain)
+	else
+		textObj:setf(plain, math.max(0, maxWidth or math.huge), "left")
+	end
+	local w, h = textObj:getDimensions()
+	-- Account for trailing newline height which LÖVE Text:getDimensions() may omit
+	if plain:sub(-1) == "\n" then
+		local font = love.graphics.getFont()
+		if font then
+			h = h + font:getHeight() * font:getLineHeight()
+		end
+	end
+	return vec(w, h)
+end
+
+---@param text string|table
+---@return number
 function util.getTextWidth(text)
-	local content = getWidthAccurateText(text)
-	return client.getTextWidth(content)
+	local plain = flattenText(text)
+	if plain == "" then return 0 end
+	local font = love.graphics.getFont()
+	if font then
+		return font:getWidth(plain)
+	end
+	local textObj = getMeasureTextObj()
+	textObj:set(plain)
+	return textObj:getWidth()
+end
+
+---@return number
+function util.getLineHeight()
+	local font = love.graphics.getFont()
+	if not font then return 8 end
+	return font:getHeight() * font:getLineHeight()
 end
 
 -- Thankyou 4P5!
 local clampCache = setmetatable({}, { mode = "v" })
 ---@param text string
 ---@param length number
----@return number
+---@return integer
 function util.LengthToCharCount(text, length)
-	if not clampCache[length] then clampCache[length] = {} end
-	if clampCache[length][text] then return clampCache[length][text][1] end
+	if not text or #text == 0 or length <= 0 then return 0 end
+	local bucket = clampCache[length]
+	if not bucket then
+		bucket = {}
+		clampCache[length] = bucket
+	end
+	if bucket[text] then return bucket[text] end
 
-	local width = client.getTextWidth(text)
-
-	local i = 0
+	local width = util.getTextWidth(text)
+	local result = #text
 	if width > length then
 		local low, high = 0, #text
 		while low < high do
-			i = i + 1
-			local mid = math.floor((low + high) / 2)
-			local test_text = text:sub(1, mid)
-			local test_width = client.getTextWidth(test_text)
-
-			if test_width > length then
-				high = mid
+			local mid = math.floor((low + high + 1) / 2)
+			local test_width = util.getTextWidth(text:sub(1, mid))
+			if test_width <= length then
+				low = mid
 			else
-				low = mid + 1
+				high = mid - 1
 			end
 		end
-
-		local left = text:sub(1, low - 1)
-		text = left
+		result = low
 	end
 
-	return #text
+	bucket[text] = result
+	return result
 end
-
 
 return util

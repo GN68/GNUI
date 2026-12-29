@@ -7,6 +7,7 @@ LAYOUT = "",
 CORE = "",
 THEME = "",
 
+SHARED = "",
 WIDGETS = "",
 
 GN_COMMON = "",

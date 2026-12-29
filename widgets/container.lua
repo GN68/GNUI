@@ -75,7 +75,7 @@ end
 ---@return GNUI.Widget.Container
 function ContainerAPI.new(box, canvas, children)
 	if not canvas and box and box.display then
-		canvas = box 
+		canvas = box
 		---@cast canvas GNUI.Canvas
 		box = Box.new(canvas)
 	end
@@ -131,17 +131,11 @@ function ContainerAPI.new(box, canvas, children)
 		self:setChildrenOffset(-value, self.childrenOffset.y)
 	end, "__container_hscroll")
 
-	local isShiftPressed = false
-	self.KEY_INPUT:register(function (scancode, state)
-		if scancode == 340 then -- shift
-			isShiftPressed = (state == 1)
-		end
-	end)
-	
 	self.UNHANDLED_SCROLL_INPUT:register(function(y, x)
+		local shiftDown = self.canvas and self.canvas.isShiftDown and self.canvas:isShiftDown()
 		local dir = (y ~= 0) and y or x
 		if dir ~= 0 then
-			if self.scrollBarV and self.scrollBarV.visible and not isShiftPressed then
+			if self.scrollBarV and self.scrollBarV.visible and not shiftDown then
 				local newVal = math.clamp(self.scrollBarV.value - dir * self.scrollSpeed, self.scrollBarV.min, self.scrollBarV.max)
 				if newVal ~= self.scrollBarV.value then
 					self.scrollBarV:setValue(newVal)
@@ -176,6 +170,54 @@ function Container:addChild(child)
 		self.scrollBarH:setChildIndex(count)
 	end
 	return child
+end
+
+---Frees all content children while preserving the internal scrollbars.
+---@generic self
+---@param self self
+---@return self
+function Container:clearChildren()
+	---@cast self GNUI.Widget.Container
+	for i = #self.children, 1, -1 do
+		local child = self.children[i]
+		if child ~= self.scrollBarV and child ~= self.scrollBarH then
+			child:free()
+		end
+	end
+	self:setChildrenOffset(0, 0)
+	self:update("dim")
+	return self
+end
+
+---Returns a list of content children (excluding internal scrollbars).
+---@return GNUI.Box[]
+function Container:getContentChildren()
+	local out = {}
+	for _, child in ipairs(self.children) do
+		if child ~= self.scrollBarV and child ~= self.scrollBarH then
+			out[#out + 1] = child
+		end
+	end
+	return out
+end
+
+---Scrolls the container to the given (x, y) pixel offset (clamped to valid range).
+---@param x number?
+---@param y number?
+---@generic self
+---@param self self
+---@return self
+function Container:scrollTo(x, y)
+	---@cast self GNUI.Widget.Container
+	if x ~= nil and self.scrollBarH then
+		local nx = math.clamp(x, self.scrollBarH.min, self.scrollBarH.max)
+		self.scrollBarH:setValue(nx)
+	end
+	if y ~= nil and self.scrollBarV then
+		local ny = math.clamp(y, self.scrollBarV.min, self.scrollBarV.max)
+		self.scrollBarV:setValue(ny)
+	end
+	return self
 end
 
 ---@return Vector2
@@ -284,6 +326,10 @@ function Container:_updateScrollBars()
 
 	vBar.visible = overflowY
 	hBar.visible = overflowX
+	if self.canvas and self.canvas.display then
+		self.canvas.display:setVisible(vBar.visualID, overflowY)
+		self.canvas.display:setVisible(hBar.visualID, overflowX)
+	end
 
 	local barW = self.scrollBarThickness or math.max(vBar.finalMinSize.x, 7)
 	local barH = self.scrollBarThickness or math.max(hBar.finalMinSize.y, 7)
@@ -314,6 +360,9 @@ function Container:_updateScrollBars()
 	else
 		vBar.finalPos = vec(0, 0)
 		vBar.finalSize = vec(0, 0)
+		if self.childrenOffset.y ~= 0 then
+			self.childrenOffset.y = 0
+		end
 	end
 
 	if overflowX then
@@ -342,6 +391,9 @@ function Container:_updateScrollBars()
 	else
 		hBar.finalPos = vec(0, 0)
 		hBar.finalSize = vec(0, 0)
+		if self.childrenOffset.x ~= 0 then
+			self.childrenOffset.x = 0
+		end
 	end
 
 	vBar.prevFinalSize = vBar.finalSize:copy()

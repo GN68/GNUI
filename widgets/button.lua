@@ -12,7 +12,6 @@ local Event = require(cfg.EVENT)
 
 local Theme = require(cfg.THEME..".init") ---@type GNUI.ThemeAPI
 local Layout = require(cfg.LAYOUT..".init") ---@type GNUI.LayoutAPI
-local utils = require(cfg.UTILS)
 
 ---@class GNUI.Widget.ButtonAPI
 local ButtonAPI = {}
@@ -31,17 +30,17 @@ local ButtonAPI = {}
 ---
 ---@field PRESSED GN.Event
 local Button = {}
-Button.__index = function (t,i)
-	return rawget(t,i)
-	    or Button[i]
-	    or Box.index(t,i)
+Button.__index = function(t, i)
+	return rawget(t, i)
+		or Button[i]
+		or Box.index(t, i)
 end
 Button.__style = "button"
 Button.__type = "Button"
 
 
-function ButtonAPI.index(t,i)
-	return Button.__index(t,i)
+function ButtonAPI.index(t, i)
+	return Button.__index(t, i)
 end
 
 setmetatable(ButtonAPI, {
@@ -53,28 +52,29 @@ setmetatable(ButtonAPI, {
 })
 
 
+---@param box GNUI.Box
 ---@param canvas GNUI.Canvas
 ---@param children GNUI.Box[]?
 ---@return GNUI.Widget.Button
-function ButtonAPI.new(box,canvas,children)
+function ButtonAPI.new(box, canvas, children)
 	local self = box
 	---@cast self GNUI.Widget.Button
 	setmetatable(self, Button)
-	
+
 	self.down = false
 	self.toggle = false
 	self.PRESSED = Event.new()
 	self.BUTTON_DOWN = Event.new()
 	self.BUTTON_UP = Event.new()
 	self.STATE_CHANGED = Event.new()
-	
-	self.MOUSE_INPUT:register(function (button, state)
-		self:applyButtonAction(button,state)
+
+	self.MOUSE_INPUT:register(function(button, state)
+		self:applyButtonAction(button, state)
 	end)
-	self.CURSOR_PRESENCE_CHANGED:register(function (inside)
+	self.CURSOR_PRESENCE_CHANGED:register(function(inside)
 		self:applyApropriateStyle()
 	end)
-	
+
 	return self
 end
 
@@ -85,7 +85,7 @@ end
 ---@generic self
 ---@param self self
 ---@return self
-function Button:applyButtonAction(button,state)
+function Button:applyButtonAction(button, state)
 	---@cast self GNUI.Widget.Button
 	if button == 0 then
 		local lastDown = self.down
@@ -101,12 +101,11 @@ function Button:applyButtonAction(button,state)
 			end
 		elseif state == 0 and self.down then
 			if not self.toggle then
-				if self.down then
-					self.STATE_CHANGED:invoke(false)
-					self.down = false
-					if self:isPosInboundingBox(self.canvas.cursorPos) then
-						self.PRESSED:invoke()
-					end
+				self.down = false
+				self.STATE_CHANGED:invoke(false)
+				local cursorPos = self.canvas and self.canvas.cursorPos
+				if not cursorPos or self:isPosInboundingBox(cursorPos) then
+					self.PRESSED:invoke()
 				end
 			end
 		end
@@ -124,36 +123,37 @@ end
 
 
 ---Applies the appropriate style to the button, based on its state.
----
----this is called automatically by built in events
+---This is called automatically by built-in events.
 ---@generic self
 ---@param self self
 ---@return self
 function Button:applyApropriateStyle()
 	---@cast self GNUI.Widget.Button
-	self.sprites[2]:setVisible(self.isHovered or (self.down and not self.toggle))
-	if self.down then
-		self.sprites[1]:setStyle(Theme.getStyleFromBox(self,"pressed"))
-	else
-		if self.isHovered then
-			self.sprites[1]:setStyle(Theme.getStyleFromBox(self,"hovered"))
+	if self.sprites[2] then
+		self.sprites[2]:setVisible(self.isHovered or (self.down and not self.toggle))
+	end
+	if self.sprites[1] then
+		if self.down then
+			self.sprites[1]:setStyle(Theme.getStyleFromBox(self, "pressed"))
+		elseif self.isHovered then
+			self.sprites[1]:setStyle(Theme.getStyleFromBox(self, "hovered"))
 		else
-			self.sprites[1]:setStyle(Theme.getStyleFromBox(self,"normal"))
+			self.sprites[1]:setStyle(Theme.getStyleFromBox(self, "normal"))
 		end
 	end
 	return self
 end
 
 
----Presses the button and immidiately unpresses it.
+---Presses the button and immediately unpresses it.
 ---@generic self
 ---@param self self
 ---@return self
 function Button:interact()
 	---@cast self GNUI.Widget.Button
-	self:applyButtonAction(0,1)
+	self:applyButtonAction(0, 1)
 	if not self.toggle then
-		self:applyButtonAction(0,0)
+		self:applyButtonAction(0, 0)
 	end
 	return self
 end
@@ -166,7 +166,7 @@ end
 function Button:press()
 	---@cast self GNUI.Widget.Button
 	if not self.down then
-		self:applyButtonAction(0,1)
+		self:applyButtonAction(0, 1)
 	end
 	return self
 end
@@ -180,9 +180,9 @@ function Button:release()
 	---@cast self GNUI.Widget.Button
 	if self.down then
 		if self.toggle then
-			self:applyButtonAction(0,1)
+			self:applyButtonAction(0, 1)
 		else
-			self:applyButtonAction(0,0)
+			self:applyButtonAction(0, 0)
 		end
 	end
 	return self
@@ -201,30 +201,54 @@ function Button:setToggle(toggle)
 end
 
 
----Sets the style of the sprite of this box, if no sprite exists, it will create one for that given style
----
+---Sets the toggle/pressed state directly and updates visuals.
+---@param down boolean
+---@param silent boolean?
 ---@generic self
 ---@param self self
 ---@return self
+function Button:setDown(down, silent)
+	---@cast self GNUI.Widget.Button
+	down = down and true or false
+	if self.down ~= down then
+		self.down = down
+		if not silent then
+			self.STATE_CHANGED:invoke(down)
+			if down then
+				self.BUTTON_DOWN:invoke()
+			else
+				self.BUTTON_UP:invoke()
+			end
+		end
+		self:applyApropriateStyle()
+	end
+	return self
+end
+
+
+---Sets the style of the sprite of this box, if no sprite exists, it will create one for that given style
+---@generic self
+---@param self self
 ---@param variant string?
+---@return self
 function Button:setStyleVariant(variant)
 	variant = variant or "default"
 	---@cast self GNUI.Box
-	
+
 	self.variant = variant
 	local style = Theme.getStyle(self, variant, "normal")
-	
-	-- replaces existing style or creates a new one
-	--TODO: replace styling method with a cleaner one.
+
 	if self.sprites[1] then
 		self.sprites[1]:setStyle(style)
 	else
-		style:newInstance(self,1)
+		style:newInstance(self, 1)
 	end
-	
-	Theme.getStyle("box", "highlight", "normal")
-	:newInstance(self,2):setVisible(false)
-	
+
+	if not self.sprites[2] then
+		Theme.getStyle("box", "highlight", "normal")
+			:newInstance(self, 2):setVisible(false)
+	end
+
 	self:recalculateMargin()
 	self:recalculatePadding()
 	self:recalculateMinimumSize()
@@ -240,34 +264,34 @@ end
 ---@field type "button"?
 ---@field toggle boolean?
 ---@field pressed boolean?
+---@field onPressed (fun(self: GNUI.Widget.Button))?
+---@field onStateChanged (fun(down: boolean))?
+---@field onDown (fun())?
+---@field onUp (fun())?
 
 ---@param layout any
 ---@param canvas GNUI.Canvas
+---@param children GNUI.Box[]
 ---@param button GNUI.Widget.Button?
 ---@return GNUI.Widget.Button
-function ButtonAPI.parse(layout,canvas,children,button)
-	local self = button or Box.parse(layout,canvas,children,ButtonAPI.new)
+function ButtonAPI.parse(layout, canvas, children, button)
+	local self = button or Box.parse(layout, canvas, children, ButtonAPI.new)
+	---@cast self GNUI.Widget.Button
 
-	local t = type(layout.style)
-	if t == "string" or t == "nil" then
-		self:setStyleVariant(layout.style)
-	else
-		if layout.style then
-			Theme.applyStyle(layout.style,self,1)
-		end
-	end
-	
 	if layout.toggle then self:setToggle(layout.toggle) end
-	if layout.pressed then self:press() end
-	
-	for index, child in ipairs(children) do
+	if layout.pressed then self:setDown(true, true) end
+	if layout.onPressed then self.PRESSED:register(function() layout.onPressed(self) end) end
+	if layout.onStateChanged then self.STATE_CHANGED:register(layout.onStateChanged) end
+	if layout.onDown then self.BUTTON_DOWN:register(layout.onDown) end
+	if layout.onUp then self.BUTTON_UP:register(layout.onUp) end
+
+	for _, child in ipairs(children) do
 		self:addChild(child)
 	end
-	
+
 	return self
 end
 
 Layout.registerType("button", ButtonAPI.parse)
-
 
 return ButtonAPI

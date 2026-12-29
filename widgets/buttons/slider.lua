@@ -8,59 +8,64 @@ local Button = require(cfg.WIDGETS .. ".button") ---@type GNUI.Widget.ButtonAPI
 local Style = require(cfg.THEME .. ".init") ---@type GNUI.ThemeAPI
 local Layout = require(cfg.LAYOUT .. ".init") ---@type GNUI.LayoutAPI
 
-local utils = require(cfg.UTILS) ---@type GNUI.utils
-
 ---@class Event.GNUI.Button.ValueChanged : GN.Event
----@field register fun(self,func:fun(value: number))
-
+---@field register fun(self,func:fun(value: number),id:any?)
 
 ---@class GNUI.Widget.SliderAPI
 local SliderAPI = {}
 
-
----A widget that allows users to select a single value or a range of predefined spectrum  by dragging a handle (thumb) along a bar.
+---A widget that allows users to select a single value or a range of predefined spectrum by dragging a handle (thumb) along a bar.
 ---@class GNUI.Widget.Slider : GNUI.Widget.Button
----@field isVertical boolean #Tells if the slider is vertical
+---@field isVertical boolean # Tells if the slider is vertical
 ---@field boxKnob GNUI.Box
 ---
----@field value number # The default value
----@field min number # the minimum allowed value
----@field max number # the maximum allowed value
----@field step number # the step size of the slider, 0 for none
+---@field value number # The current value
+---@field min number # The minimum allowed value
+---@field max number # The maximum allowed value
+---@field step number # The step size of the slider, 0 for none
 ---
 ---@field softBoundary boolean # Tells if the slider is allowed to go out of bounds
 ---@field softSnapping boolean # Tells if the slider is allowed to have values outside its snap size
 ---
----@field prefix string # the prefix when the value is displayed
----@field suffix string # the suffix when the value is displayed
+---@field prefix string # The prefix when the value is displayed
+---@field suffix string # The suffix when the value is displayed
 ---
 ---@field knobLength integer?
 ---
----@field VALUE_CHANGED Event.GNUI.Button.ValueChanged # triggered when the value is changed
----@field PRESSED GN.Event # triggered when the slider is pressed
+---@field VALUE_CHANGED Event.GNUI.Button.ValueChanged # Triggered when the value is changed
+---@field PRESSED GN.Event # Triggered when the slider is pressed
 local Slider = {}
 Slider.__index = function(t, i)
 	return rawget(t, i)
-		 or Slider[i]
-		 or Button.index(t, i)
-		 or Box.index(t, i)
+		or Slider[i]
+		or Button.index(t, i)
+		or Box.index(t, i)
 end
 Slider.__style = "slider"
 Slider.__type = "Slider"
 
 local function snap(value, step, offset)
 	offset = offset or 0
-	if step < 0.0001 then
+	if not step or step < 0.0001 then
 		return value
 	end
 	return math.floor((value + offset) / step + 0.5) * step - offset
 end
 
+local function getKnobLength(box)
+	local len = box.knobLength or Style.getStyleFromBox(box, "knobLength")
+	if len == -1 then
+		return box.isVertical and box.boxKnob.finalSize.x or box.boxKnob.finalSize.y
+	end
+	return len
+end
 
+---@param box GNUI.Box
 ---@param canvas GNUI.Canvas
+---@param children GNUI.Box[]?
 ---@return GNUI.Widget.Slider
-function SliderAPI.new(box,canvas,children)
-	local self = Button.new(box,canvas,children)
+function SliderAPI.new(box, canvas, children)
+	local self = Button.new(box, canvas, children)
 	---@cast self GNUI.Widget.Slider
 	setmetatable(self, Slider)
 
@@ -78,9 +83,11 @@ function SliderAPI.new(box,canvas,children)
 	self.layout = "FIXED"
 
 	local boxKnob = Box.new(canvas)
-	for index, value in ipairs(children) do
-		value:setCaptureInputs(false)
-		self:addChild(value)
+	if children then
+		for _, value in ipairs(children) do
+			value:setCaptureInputs(false)
+			self:addChild(value)
+		end
 	end
 	self.boxKnob = boxKnob
 	boxKnob:setSizing("FIXED", "FIXED")
@@ -88,42 +95,71 @@ function SliderAPI.new(box,canvas,children)
 	self:setSizing("FIXED", "FIT")
 	self:addChild(boxKnob)
 
-	self.SIZE_CHANGED:register(function(size)
+	self.SIZE_CHANGED:register(function()
 		self:updateKnob()
 	end)
 
 	self.BUTTON_DOWN:register(function()
-		local offset = vec(0,0)
+		local cursorPos = self.canvas and self.canvas.cursorPos
+		if cursorPos then
+			-- Jump to clicked position if click is outside the knob
+			local localPos = cursorPos - self.absPos
+			local knobPos = self.boxKnob.finalPos
+			local knobSize = self.boxKnob.finalSize
+			local inKnob = localPos.x >= knobPos.x and localPos.x <= knobPos.x + knobSize.x
+				and localPos.y >= knobPos.y and localPos.y <= knobPos.y + knobSize.y
+			if not inKnob then
+				self:_setFromLocalPos(localPos)
+			end
+		end
+		local offset = vec(0, 0)
 		local original = self.value
 		self.canvas.CURSOR_MOVED:register(function(pos, vel)
 			offset = offset + vel
-			self:processSlider(offset,original)
+			self:processSlider(offset, original)
 		end, self.id)
 	end)
 
 	self.BUTTON_UP:register(function()
-		self.canvas.CURSOR_MOVED:remove(self.id)
+		if self.canvas then
+			self.canvas.CURSOR_MOVED:remove(self.id)
+		end
 	end)
 	return self
 end
 
-local function getKnobLength(box)
-	local len = box.knobLength or Style.getStyleFromBox(box, "knobLength")
-	if len == -1 then
-		return box.isVertical and box.boxKnob.finalSize.x or box.boxKnob.finalSize.y
-	end
-	return len
-end
-
---TODO: cache the knob length
-function Slider:processSlider(offset, original)
+---@private
+---@param localPos Vector2
+function Slider:_setFromLocalPos(localPos)
 	local knobLength = getKnobLength(self)
+	local padding = self:getPadding()
 	local lastValue = self.value
 	if self.isVertical then
-		local track = self.finalSize.y - knobLength
+		local track = self.finalSize.y - knobLength - padding.y - padding.w
+		local rel = localPos.y - padding.y - knobLength * 0.5
+		self.value = track > 0 and math.map(rel, 0, track, self.min, self.max) or self.min
+	else
+		local track = self.finalSize.x - knobLength - padding.x - padding.z
+		local rel = localPos.x - padding.x - knobLength * 0.5
+		self.value = track > 0 and math.map(rel, 0, track, self.min, self.max) or self.min
+	end
+	self.value = math.clamp(self.value, self.min, self.max)
+	self.value = snap(self.value, self.step)
+	if lastValue ~= self.value then
+		self.VALUE_CHANGED:invoke(self.value)
+		self:updateKnob()
+	end
+end
+
+function Slider:processSlider(offset, original)
+	local knobLength = getKnobLength(self)
+	local padding = self:getPadding()
+	local lastValue = self.value
+	if self.isVertical then
+		local track = self.finalSize.y - knobLength - padding.y - padding.w
 		self.value = track > 0 and (original + math.map(offset.y, 0, track, 0, self.max - self.min)) or self.min
 	else
-		local track = self.finalSize.x - knobLength
+		local track = self.finalSize.x - knobLength - padding.x - padding.z
 		self.value = track > 0 and (original + math.map(offset.x, 0, track, 0, self.max - self.min)) or self.min
 	end
 	self.value = math.clamp(self.value, self.min, self.max)
@@ -139,28 +175,26 @@ function Slider:updateKnob()
 	---@cast knobLength number
 	local padding = self:getPadding()
 	local hasRange = self.max > self.min
+	local knobW = self.isVertical and math.max(0, self.finalSize.x - padding.x - padding.z) or knobLength
+	local knobH = (not self.isVertical) and math.max(0, self.finalSize.y - padding.y - padding.w) or knobLength
+	local posX = (not self.isVertical) and
+		(hasRange and math.map(
+			self.value,
+			self.min, self.max,
+			padding.x,
+			math.max(padding.x, self.finalSize.x - knobLength - padding.z)
+		) or padding.x) or padding.x
+	local posY = self.isVertical and
+		(hasRange and math.map(
+			self.value,
+			self.min, self.max,
+			padding.y,
+			math.max(padding.y, self.finalSize.y - knobLength - padding.w)
+		) or padding.y) or padding.y
+
 	self.boxKnob
-		 :setSize(
-			 self.isVertical and (self.finalSize.x - padding.x - padding.z) or knobLength,
-			 not self.isVertical and (self.finalSize.y - padding.y - padding.w) or knobLength
-		 )
-		 :setPos(
-			 not self.isVertical and
-			 (hasRange and math.map(
-				self.value, 
-				self.min, self.max, 
-				padding.x,
-				self.finalSize.x - knobLength - padding.z
-			) or padding.x) or padding.x,
-			 self.isVertical and
-			 (hasRange and math.map(
-				self.value,
-				self.min,
-				self.max,
-				-padding.y,
-				self.finalSize.y - knobLength
-			) or -padding.y) or -padding.y
-		 )
+		:setSize(knobW, knobH)
+		:setPos(posX, posY)
 	self.boxKnob.finalSize = self.boxKnob.size:copy()
 	self.boxKnob.finalPos = self.boxKnob.pos:copy()
 end
@@ -176,9 +210,9 @@ end
 ---@return self
 function Slider:setVertical(vertical)
 	---@cast self GNUI.Widget.Slider
-	self.isVertical = vertical
-	self.sizing[vertical and "x" or "y"] = "FIT"
-	self.sizing[vertical and "y" or "x"] = "FILL"
+	self.isVertical = vertical and true or false
+	self.sizing[self.isVertical and "x" or "y"] = "FIT"
+	self.sizing[self.isVertical and "y" or "x"] = "FILL"
 	self:update()
 	return self
 end
@@ -189,14 +223,15 @@ end
 ---@return self
 function Slider:setValue(value)
 	---@cast self GNUI.Widget.Slider
+	if not self.softBoundary then
+		value = math.clamp(value, self.min, self.max)
+	end
 	self.value = value
 	self.VALUE_CHANGED:invoke(value)
 	self:updateKnob()
 	return self
 end
 
-
----Sets the value of the slider, as a number between 0 and 1, it automatically maps it to the min and max
 ---@param value number
 ---@generic self
 ---@param self self
@@ -209,8 +244,6 @@ function Slider:setNormalizedValue(value)
 	return self
 end
 
-
----Sets the value of the slider, as a number between 0 and 1, it automatically maps it to the min and max, and without calling the `VALUE_CHANGED` event
 ---@param value number
 ---@generic self
 ---@param self self
@@ -222,14 +255,15 @@ function Slider:setNormalizedValueSilent(value)
 	return self
 end
 
-
----Sets the value of the slider, without calling the `VALUE_CHANGED` event
 ---@param value number
 ---@generic self
 ---@param self self
 ---@return self
 function Slider:setValueSilent(value)
 	---@cast self GNUI.Widget.Slider
+	if not self.softBoundary then
+		value = math.clamp(value, self.min, self.max)
+	end
 	self.value = value
 	self:updateKnob()
 	return self
@@ -309,7 +343,6 @@ function Slider:setSuffix(suffix)
 	return self
 end
 
-
 ---@param length integer?
 ---@generic self
 ---@param self self
@@ -332,24 +365,17 @@ function Slider:setSoftBoundary(softBoundary)
 	return self
 end
 
-
----Returns the value of the slider
 ---@return number
 function Slider:getValue()
 	return self.value
 end
 
-
---Returns the value of the slider as a number between 0 and 1.
 ---@return number
 function Slider:getNormalizedValue()
+	if self.max == self.min then return 0 end
 	return math.map(self.value, self.min, self.max, 0, 1)
 end
 
-
----Applies the appropriate style to the button, based on its state.
----
----this is called automatically by built in events
 ---@generic self
 ---@param self self
 ---@return self
@@ -358,37 +384,46 @@ function Slider:applyApropriateStyle()
 	if self.sprites[2] then
 		self.sprites[2]:setVisible(self.isHovered)
 	end
-	if self.down then
-		self.sprites[1]:setStyle(Style.getStyleFromBox(self, "pressed"))
-	else
-		self.sprites[1]:setStyle(Style.getStyleFromBox(self, "normal"))
+	if self.sprites[1] then
+		if self.down then
+			self.sprites[1]:setStyle(Style.getStyleFromBox(self, "pressed"))
+		else
+			self.sprites[1]:setStyle(Style.getStyleFromBox(self, "normal"))
+		end
 	end
 	return self
 end
 
----Sets the style of the sprite of this box, if no sprite exists, it will create one for that given style
----
 ---@generic self
 ---@param self self
----@return self
 ---@param variant string?
+---@return self
 function Slider:setStyleVariant(variant)
 	variant = variant or "default"
 	---@cast self GNUI.Widget.Slider
 
 	self.variant = variant
 	local style = Style.getStyle(self, variant, "normal")
-	style:newInstance(self,1)
+	if self.sprites[1] then
+		self.sprites[1]:setStyle(style)
+	else
+		style:newInstance(self, 1)
+	end
 
-	--TODO: replace styling method with a cleaner one
 	self.boxKnob.variant = variant
 
-	Style.getStyle("box", "highlight", "normal")
-		 :newInstance(self, 2)
-		 :setVisible(false)
+	if not self.sprites[2] then
+		Style.getStyle("box", "highlight", "normal")
+			:newInstance(self, 2)
+			:setVisible(false)
+	end
 
-	Style.getStyleFromBox(self, "knob")
-		 :newInstance(self.boxKnob)
+	local knobStyle = Style.getStyleFromBox(self, "knob")
+	if self.boxKnob.sprites[1] then
+		self.boxKnob.sprites[1]:setStyle(knobStyle)
+	else
+		knobStyle:newInstance(self.boxKnob, 1)
+	end
 
 	self:recalculateMargin()
 	self:recalculatePadding()
@@ -397,37 +432,42 @@ function Slider:setStyleVariant(variant)
 	return self
 end
 
---────────────────────────-< Layout Parser >-────────────────────────--
+function Slider:free()
+	if self.canvas then
+		self.canvas.CURSOR_MOVED:remove(self.id)
+	end
+	Box.free(self)
+end
 
+--────────────────────────-< Layout Parser >-────────────────────────--
 
 ---@diagnostic disable: duplicate-doc-field
 ---@class GNUI.Layout
 ---@field type "slider"?
----
 ---@field isVertical boolean?
 ---@field value number?
 ---@field min number?
 ---@field max number?
 ---@field step number?
----
 ---@field softBoundary boolean?
----
 ---@field prefix string?
 ---@field suffix string?
 ---@field knobLength integer?
+---@field onChanged (fun(value: number))?
 
 ---@param layout any
 ---@param canvas GNUI.Canvas
+---@param children GNUI.Box[]
 ---@param button GNUI.Widget.Button?
 ---@return GNUI.Widget.Slider
 function SliderAPI.parse(layout, canvas, children, button)
 	local self = button or Box.parse(layout, canvas, children, SliderAPI.new)
 	---@cast self GNUI.Widget.Slider
 
-	self:setToggle(false) -- force sliders to be non-toggleable
+	self:setToggle(false)
 
 	local isVertical = layout.isVertical
-	self:setVertical(isVertical) 
+	self:setVertical(isVertical)
 	if layout.sizing then
 		if type(layout.sizing) == "string" then
 			---@diagnostic disable-next-line: param-type-mismatch
@@ -438,14 +478,15 @@ function SliderAPI.parse(layout, canvas, children, button)
 	else
 		self:setSizing(isVertical and "FIT" or "FILL", isVertical and "FILL" or "FIT")
 	end
-	if layout.value then self.value = layout.value end
-	if layout.min then self:setMin(layout.min) end
-	if layout.max then self:setMax(layout.max) end
-	if layout.step then self:setStepSize(layout.step) end
-	if layout.softBoundary then self:setSoftBoundary(layout.softBoundary) end
+	if layout.min ~= nil then self:setMin(layout.min) end
+	if layout.max ~= nil then self:setMax(layout.max) end
+	if layout.step ~= nil then self:setStepSize(layout.step) end
+	if layout.softBoundary ~= nil then self:setSoftBoundary(layout.softBoundary) end
+	if layout.value ~= nil then self:setValueSilent(layout.value) end
 	if layout.prefix then self:setPrefix(layout.prefix) end
 	if layout.suffix then self:setSuffix(layout.suffix) end
-	if layout.knobLength then  self:setKnobLength(layout.knobLength) end
+	if layout.knobLength then self:setKnobLength(layout.knobLength) end
+	if layout.onChanged then self.VALUE_CHANGED:register(layout.onChanged) end
 	return self
 end
 

@@ -853,6 +853,19 @@ end
 ---@generic self
 ---@param self self
 ---@return self
+---Frees and removes all children from this box.
+---@generic self
+---@param self self
+---@return self
+function Box:clearChildren()
+	---@cast self GNUI.Box
+	for i = #self.children, 1, -1 do
+		self.children[i]:free()
+	end
+	return self
+end
+
+
 function Box:setChildIndex(index)
 	---@cast self GNUI.Box
 	local parent = self.parent
@@ -924,7 +937,7 @@ end
 function Box:setText(text, slot)
 	---@cast self GNUI.Box
 	slot = slot or 1
-	if self.text[slot] ~= text then
+	if type(text) == "table" or self.text[slot] ~= text then
 		self.text[slot] = text
 		self:update("text")
 	end
@@ -987,7 +1000,7 @@ end
 ---@overload fun(self: self,rgb: Vector3): self
 function Box:setTextColor(r, g, b)
 	---@cast self GNUI.Box
-	local newColor = gncommon.vec3(r, g, b)
+	local newColor = type(r) == "string" and gncommon.color(r).xyz or gncommon.vec3(r, g, b)
 	if newColor ~= self.textColor then
 		self.textColor = newColor
 		self:update("text")
@@ -1063,7 +1076,7 @@ end
 ---@param self self
 ---@return self
 function Box:setColor(r, g, b)
-	local clr = gncommon.vec3(r, g, b)
+	local clr = type(r) == "string" and gncommon.color(r).xyz or gncommon.vec3(r, g, b)
 	if self.color ~= clr then
 		self.color = clr
 		self:update("color")
@@ -1571,7 +1584,7 @@ function Box:_solveFill(isY)
 				if child.sizing[x] == "FILL" then
 					local idx = #fillers + 1
 					fillers[idx] = child
-					minSizes[idx] = math.max(child.finalMinSize[x] or 0, child.finalSize[x] or 0)
+					minSizes[idx] = child.finalMinSize[x] or 0
 				else
 					remaining = remaining - child.finalSize[x]
 				end
@@ -1803,8 +1816,11 @@ function Box:_updatePos()
 		self.canvas.display:setVisible(self.visualID, self.visible)
 		self.clipHidden = false
 	end
-	self.canvas.display:setPos(self.visualID, self.finalPos.x, self.finalPos.y)
+	local d = self.canvas.display
+	d:setPos(self.visualID, self.finalPos.x, self.finalPos.y)
 	local c = self.crop
+	if d.setClipChildren then d:setClipChildren(self.visualID, self.clipChildren) end
+	if d.setVisualCrop then d:setVisualCrop(self.visualID, c.x, c.y, c.z, c.w) end
 	local dist = self.clipDist
 	local textVis = (c.x + c.z < self.finalSize.x) and (c.y + c.w < self.finalSize.y)
 	for _, sprite in pairs(self.sprites) do
@@ -1852,6 +1868,8 @@ function Box:_updateSprites()
 	
 	self:_updateTexts()
 	local c = self.crop
+	if d.setClipChildren then d:setClipChildren(self.visualID, self.clipChildren) end
+	if d.setVisualCrop then d:setVisualCrop(self.visualID, c.x, c.y, c.z, c.w) end
 	local dist = self.clipDist
 	local textVis = (c.x + c.z < self.finalSize.x) and (c.y + c.w < self.finalSize.y)
 	for _, sprite in pairs(self.sprites) do

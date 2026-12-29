@@ -14,7 +14,6 @@ local Event = require(cfg.EVENT) ---@type GN.Event
 
 local Layout = require(cfg.LAYOUT .. ".init") ---@type GNUI.LayoutAPI
 
---TODO: move this all to the box, and make all of them able to cancel the event.
 ---@class GNUI.Canvas.Event.CharInput : GN.Event
 ---@field register fun(self,func:(fun(char: string):boolean?),id:any?)
 
@@ -27,19 +26,15 @@ local Layout = require(cfg.LAYOUT .. ".init") ---@type GNUI.LayoutAPI
 ---@class GNUI.Canvas.Event.CursorMoved : GN.Event
 ---@field register fun(self,func:(fun(pos: Vector2, vel: Vector2)),id:any?)
 
-
-
 ---@alias GNUI.InputButton.Type integer
 ---| [0]  LEFT
 ---| [1]  RIGHT
 ---| [2]  MIDDLE
 
-
 ---@alias GNUI.InputButton.State integer
----| [0]  PRESSED
----| [1]  RELEASED
+---| [0]  RELEASED
+---| [1]  PRESSED
 ---| [2]  HOLD
-
 
 ---API for instantiating a Canvas object
 ---@class GNUI.CanvasAPI
@@ -50,8 +45,11 @@ local CanvasAPI = {}
 ---@class GNUI.Canvas : GNUI.Box
 ---@field display GNUI.Render.Display
 ---@field queueUpdate GNUI.Box[]
----@field hoveredBox GNUI.Box
----@field pressedButtons GNUI.Box[]
+---@field hoveredBox GNUI.Box?
+---@field focusedBox GNUI.Box?
+---@field pressedButtons table<integer, GNUI.Box>
+---@field pressedKeys table<integer, GNUI.Box>
+---@field keysDown table<integer, boolean>
 ---@field nextFrameCallbacks function[]
 ---
 ---@field FLUSH_UPDATES GN.Event
@@ -62,11 +60,11 @@ local CanvasAPI = {}
 ---@field MOUSE_INPUT GNUI.Canvas.Event.MouseInput
 ---@field CURSOR_MOVED GNUI.Canvas.Event.CursorMoved
 ---@field HOVERED_BOX_CHANGED GN.Event
+---@field FOCUS_CHANGED GN.Event
 local Canvas = {}
 Canvas.__index = function(t, i)
 	return rawget(t, i) or Canvas[i] or Box.index(t, i)
 end
-
 
 ---Creates a new canvas for boxes to attach to, this box is special,
 ---as it acts as the root node of all boxes
@@ -80,13 +78,17 @@ function CanvasAPI.new()
 	self.visualID = 1
 	self.queueUpdate = {}
 	self.pressedButtons = {}
-	
+	self.pressedKeys = {}
+	self.keysDown = {}
+	self.focusedBox = nil
+
 	self.nextFrameCallbacks = {}
-	
+
 	self.FLUSH_UPDATES = Event.new()
 	self.POST_FLUSH_UPDATES = Event.new()
 	self.HOVERED_BOX_CHANGED = Event.new()
-	
+	self.FOCUS_CHANGED = Event.new()
+
 	self.CURSOR_MOVED = Event.new()
 
 	self:setSizing("FIXED", "FIXED")
@@ -94,12 +96,6 @@ function CanvasAPI.new()
 	return self
 end
 
-
----Forces an immidiate update to all the boxes in the queue
----@return GNUI.Canvas
---TODO: replace with a method that propagates from the root screen to the element, and back to the screen
-
----TODO: replace with a method that allows selecting boxes outside parent bounds.
 ---Finds the box being hovered by the cursor
 ---@param box GNUI.Box
 ---@param pos Vector2
@@ -112,8 +108,7 @@ local function findHoveredBox(box, pos)
 		local childBox = box.children[index]
 		if not childBox.isClipped and childBox.captureInput and childBox.visible and childBox:isPosInboundingBox(pos) then
 			local hoveredBox = findHoveredBox(childBox, pos)
-			if hoveredBox and hoveredBox:isPosInBox(pos)
-			then
+			if hoveredBox and hoveredBox:isPosInBox(pos) then
 				return hoveredBox
 			end
 		end
@@ -121,14 +116,26 @@ local function findHoveredBox(box, pos)
 	return box
 end
 
----Forces an immidiate update to all the boxes in the queue
+---Forces an immediate update to all the boxes in the queue
 ---@return GNUI.Canvas
 function Canvas:flushUpdates()
 	self.FLUSH_UPDATES:invoke()
-	local hadUpdates = next(self.queueUpdate) ~= nil
-	for key, box in pairs(self.queueUpdate) do
-		self.queueUpdate[key] = nil
-		box:forceUpdate()
+	local hadUpdates = false
+	-- Allow up to 3 passes in case a SIZE_CHANGED/POSITION_CHANGED callback queues another update
+	for _ = 1, 3 do
+		if next(self.queueUpdate) == nil then break end
+		hadUpdates = true
+		local batch = {}
+		for key, box in pairs(self.queueUpdate) do
+			self.queueUpdate[key] = nil
+			batch[#batch + 1] = box
+		end
+		for i = 1, #batch do
+			local box = batch[i]
+			if box.canvas == self then
+				box:forceUpdate()
+			end
+		end
 	end
 	if hadUpdates and self.cursorPos then
 		local newHoveredBox = findHoveredBox(self, self.cursorPos)
@@ -146,14 +153,54 @@ function Canvas:flushUpdates()
 			end
 		end
 	end
-	for index, value in ipairs(self.nextFrameCallbacks) do
-		value()
+	local cbs = self.nextFrameCallbacks
+	if #cbs > 0 then
+		self.nextFrameCallbacks = {}
+		for i = 1, #cbs do
+			cbs[i]()
+		end
 	end
-	self.nextFrameCallbacks = {}
 	self.POST_FLUSH_UPDATES:invoke()
 	return self
 end
 
+---Sets the currently focused box (e.g. active TextField).
+---@param box GNUI.Box?
+---@return GNUI.Canvas
+function Canvas:setFocus(box)
+	if self.focusedBox ~= box then
+		local old = self.focusedBox
+		self.focusedBox = box
+		self.FOCUS_CHANGED:invoke(box, old)
+	end
+	return self
+end
+
+---@return GNUI.Box?
+function Canvas:getFocus()
+	return self.focusedBox
+end
+
+---@param scancode integer
+---@return boolean
+function Canvas:isKeyDown(scancode)
+	return self.keysDown[scancode] == true
+end
+
+---@return boolean
+function Canvas:isCtrlDown()
+	return self.keysDown[341] == true or self.keysDown[345] == true
+end
+
+---@return boolean
+function Canvas:isShiftDown()
+	return self.keysDown[340] == true or self.keysDown[344] == true
+end
+
+---@return boolean
+function Canvas:isAltDown()
+	return self.keysDown[342] == true or self.keysDown[346] == true
+end
 
 ---Sets the position of the cursor in the Canvas.
 ---@overload fun(self: GNUI.Canvas ,xy: Vector2): GNUI.Canvas
@@ -179,7 +226,7 @@ function Canvas:setCursorPos(x, y)
 			end
 			local old = self.hoveredBox
 			self.hoveredBox = newHoveredBox
-			self.HOVERED_BOX_CHANGED:invoke(newHoveredBox,old)
+			self.HOVERED_BOX_CHANGED:invoke(newHoveredBox, old)
 			if newHoveredBox then
 				newHoveredBox.isHovered = true
 				newHoveredBox.CURSOR_PRESENCE_CHANGED:invoke(true)
@@ -232,28 +279,33 @@ local function processInput(canvas, box, event, ...)
 	end
 end
 
-
 function Canvas:inputScroll(y, x)
-	processInput(self, self.hoveredBox, "SCROLL_INPUT", y, x, 0)
+	processInput(self, self.hoveredBox, "SCROLL_INPUT", y or 0, x or 0, 0)
 end
 
 ---@param scancode integer
 ---@param state integer
 function Canvas:inputKey(scancode, state)
-	local target = self.hoveredBox or self
+	local target = self.focusedBox or self.hoveredBox or self
 	if state == 1 or state == 2 then
-		self.pressedButtons[scancode] = target
+		self.keysDown[scancode] = true
+		self.pressedKeys[scancode] = target
 		local capture = processInput(self, target, "KEY_INPUT", scancode, state)
 		return capture
 	elseif state == 0 then
-		local pressedTarget = self.pressedButtons[scancode] or target
-		self.pressedButtons[scancode] = nil
-		return processInput(self, pressedTarget, "KEY_INPUT", scancode, state)
+		self.keysDown[scancode] = nil
+		local pressedTarget = self.pressedKeys[scancode] or target
+		self.pressedKeys[scancode] = nil
+		if pressedTarget and pressedTarget.canvas == self then
+			return processInput(self, pressedTarget, "KEY_INPUT", scancode, state)
+		else
+			return processInput(self, nil, "KEY_INPUT", scancode, state)
+		end
 	end
 end
 
 function Canvas:inputChar(char)
-	local out = processInput(self, self.hoveredBox or self, "CHAR_INPUT", char)
+	local out = processInput(self, self.focusedBox or self.hoveredBox or self, "CHAR_INPUT", char)
 	return out
 end
 
@@ -275,15 +327,12 @@ function Canvas:inputMouse(button, state)
 	end
 end
 
-
----calls the given function when all screen requested updates are called.
----
+---Calls the given function when all screen requested updates are called.
 ---This is useful for when you want to wait for a layout update before gathering data from them.
 ---@param callback fun()
 function Canvas:callNextFrame(callback)
-	self.nextFrameCallbacks[#self.nextFrameCallbacks+1] = callback
+	self.nextFrameCallbacks[#self.nextFrameCallbacks + 1] = callback
 end
-
 
 ---Love2D Exclusive
 function Canvas:draw(graphics)

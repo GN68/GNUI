@@ -49,9 +49,10 @@ cfg.EVENT = preset.EVENT:format(BASE)
 
 -- load selected modules
 local Core = require(cfg.CORE..".init") ---@type GNUI.CoreAPI
-local Layout = require(cfg.LAYOUT..".init") ---@type GNUI.LayoutAPI
-local Render = require(cfg.RENDER..".init") ---@type GNUI.RenderAPI
 local Theme = require(cfg.THEME..".init") ---@type GNUI.ThemeAPI
+local Render = require(cfg.RENDER..".init") ---@type GNUI.RenderAPI
+local Layout = require(cfg.LAYOUT..".init") ---@type GNUI.LayoutAPI
+
 
 GNUIAPI.Core = Core
 GNUIAPI.Layout = Layout
@@ -68,6 +69,15 @@ end
 Theme.importTheme(BASE..".shared.theme.defaults.gnui")
 
 local screen
+GNUIAPI.scale = 1
+
+---@param scale number
+function GNUIAPI.setScale(scale)
+	GNUIAPI.scale = (scale and scale > 0) and scale or 1
+	if screen then
+		screen:setSize(utils.getScreenSize() / GNUIAPI.scale)
+	end
+end
 
 ---@return GNUI.Canvas
 function GNUIAPI.getScreen()
@@ -76,7 +86,7 @@ function GNUIAPI.getScreen()
 	else
 		screen = Core.newCanvas()
 		screen.FLUSH_UPDATES:register(function ()
-			screen:setSize(utils.getScreenSize())
+			screen:setSize(utils.getScreenSize() / GNUIAPI.scale)
 		end)
 
 		return screen

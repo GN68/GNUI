@@ -4,7 +4,6 @@
 / /_/ / /|  /  desc: the dropdown widget for GNUI
 \____/_/ |_/ source: link ]]
 
-
 local BASE = ((...):gsub("/", ".")):match(".+%.GNUI")
 local cfg = require(BASE .. ".config") ---@type GNUI.config
 
@@ -25,6 +24,7 @@ local DropdownAPI = {}
 
 ---@class GNUI.Widget.Dropdown : GNUI.Widget.Button
 ---@field popup GNUI.Box
+---@field arrowButton GNUI.Widget.Button
 ---@field entries string[]
 ---@field entryButtons GNUI.Widget.Button[]
 ---@field value integer
@@ -53,8 +53,8 @@ function DropdownAPI.new(box, canvas, children)
 	---@cast self GNUI.Widget.Dropdown
 	setmetatable(self, Dropdown)
 
-	self:setTextAlignment(-1,0)
-	
+	self:setTextAlignment(-1, 0)
+
 	self.toggle = true
 	self.value = 0
 	self.entries = {}
@@ -62,15 +62,15 @@ function DropdownAPI.new(box, canvas, children)
 	self.placeholder = ""
 	self.VALUE_CHANGED = Event.new()
 	self:setLayout("HORIZONTAL_REVERSED")
-	
-	self:parse({
-		type="button",
-		captureInput=false,
-		sizing = {"FIXED","FILL"},
-		text="+",
-		size = vec(11,0),
+
+	self.arrowButton = self:parse({
+		type = "button",
+		captureInput = false,
+		sizing = { "FIXED", "FILL" },
+		text = "+",
+		size = vec(11, 0),
 	})
-	
+
 	local popup = canvas:parse({
 		style = "opaque",
 		layout = "VERTICAL",
@@ -80,7 +80,14 @@ function DropdownAPI.new(box, canvas, children)
 	self.popup = popup
 
 	local function syncPopupTransform()
-		popup:setPos(self.absPos.x, self.absPos.y + self.finalSize.y)
+		local popH = popup.finalSize.y
+		local canvasH = self.canvas and self.canvas.finalSize.y or math.huge
+		local targetY = self.absPos.y + self.finalSize.y
+		-- Flip popup upward if opening downward would clip below the canvas
+		if popH > 0 and (targetY + popH) > canvasH and (self.absPos.y - popH) >= 0 then
+			targetY = self.absPos.y - popH
+		end
+		popup:setPos(self.absPos.x, targetY)
 		popup:setSize(self.finalSize.x, -1)
 	end
 
@@ -88,14 +95,17 @@ function DropdownAPI.new(box, canvas, children)
 	self.POSITION_CHANGED:register(syncPopupTransform)
 
 	self.BUTTON_DOWN:register(function()
-		syncPopupTransform()
+		if self.arrowButton then self.arrowButton:setText("-") end
 		popup:setVisible(true)
+		popup:setSize(self.finalSize.x, -1)
+		popup:forceUpdate()
+		syncPopupTransform()
 		popup:setChildIndex(#self.canvas.children)
 
 		self.canvas.MOUSE_INPUT:register(function(button, state)
 			if state == 1 then
 				local cursorPos = self.canvas.cursorPos
-				if not self:isPosInboundingBox(cursorPos) and not self.popup:isPosInboundingBox(cursorPos) then
+				if cursorPos and not self:isPosInboundingBox(cursorPos) and not self.popup:isPosInboundingBox(cursorPos) then
 					self:release()
 				end
 			end
@@ -103,6 +113,7 @@ function DropdownAPI.new(box, canvas, children)
 	end, "__core")
 
 	self.BUTTON_UP:register(function()
+		if self.arrowButton then self.arrowButton:setText("+") end
 		popup:setVisible(false)
 		if self.canvas then
 			self.canvas.MOUSE_INPUT:remove(self.id)
@@ -151,7 +162,7 @@ function Dropdown:_updateMinimumWidth()
 	end
 	local pad = self:getPadding()
 	local popPad = self.popup and self.popup:getPadding() or vec(0, 0, 0, 0)
-	local minW = maxW > 0 and (maxW + pad.x + pad.z + popPad.x + popPad.z + 4) or 0
+	local minW = maxW > 0 and (maxW + pad.x + pad.z + popPad.x + popPad.z + 15) or 0
 	local minY = self.minSize and self.minSize.y or 0
 	self:setMinimumSize(minW, math.max(minY, 11))
 end
@@ -166,7 +177,6 @@ function Dropdown:_updateDisplayText()
 	end
 end
 
----Adds an entry to the dropdown. If `index` is omitted, appends to the end; otherwise inserts at `index`.
 ---@param text string
 ---@param index integer?
 ---@generic self
@@ -184,7 +194,7 @@ function Dropdown:addEntry(text, index)
 		type = "button",
 		style = self:_getEntryStyleVariant(),
 		text = text,
-		textAlign = {-1,0},
+		textAlign = { -1, 0 },
 		wrapText = false,
 		sizing = { "FILL", "FIT" },
 	})
@@ -209,7 +219,6 @@ function Dropdown:addEntry(text, index)
 	return self
 end
 
----Removes the entry at the given index.
 ---@param index integer
 ---@generic self
 ---@param self self
@@ -238,7 +247,6 @@ function Dropdown:removeEntry(index)
 	return self
 end
 
----Replaces the text of the entry at the given index, if it exists.
 ---@param index integer
 ---@param text string
 ---@generic self
@@ -260,7 +268,6 @@ function Dropdown:setEntry(index, text)
 	return self
 end
 
----Clears all entries from the dropdown.
 ---@generic self
 ---@param self self
 ---@return self
@@ -277,7 +284,6 @@ function Dropdown:clear()
 	return self
 end
 
----Sets the selected entry index and triggers `VALUE_CHANGED` if changed.
 ---@param index integer
 ---@generic self
 ---@param self self
@@ -295,7 +301,6 @@ function Dropdown:setValue(index)
 	return self
 end
 
----Sets the selected entry index without triggering `VALUE_CHANGED`.
 ---@param index integer
 ---@generic self
 ---@param self self
@@ -309,13 +314,11 @@ function Dropdown:setValueSilent(index)
 	return self
 end
 
----Returns the currently selected entry index and its text.
 ---@return integer, string?
 function Dropdown:getValue()
 	return self.value, self.entries[self.value]
 end
 
----Sets the fallback text displayed when the dropdown has no entries.
 ---@param text string
 ---@param slot (integer|string)?
 ---@generic self
@@ -381,6 +384,7 @@ end
 ---@field entries string[]?
 ---@field value integer?
 ---@field placeholder string?
+---@field onChanged (fun(index: integer, text: string))?
 
 ---@param layout any
 ---@param canvas GNUI.Canvas
@@ -401,6 +405,9 @@ function DropdownAPI.parse(layout, canvas, children, button)
 	end
 	if layout.value then
 		self:setValueSilent(layout.value)
+	end
+	if layout.onChanged then
+		self.VALUE_CHANGED:register(layout.onChanged)
 	end
 
 	return self

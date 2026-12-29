@@ -36,7 +36,7 @@ Theme._registerImporter("quad",function (style)
 	quad.texturePath = style.texturePath or quad.texturePath
 	quad.color = style.color and gncommon.color(style.color).xyz or quad.color
 	quad.textColor = style.textColor and gncommon.color(style.textColor).xyz or quad.textColor
-	if quad.uv then
+	if style.uv then
 		quad.uv = style.uv
 	else
 		local size = util.getTextureSize(style.texturePath)

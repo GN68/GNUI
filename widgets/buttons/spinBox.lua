@@ -160,7 +160,7 @@ function SpinBoxAPI.new(box, canvas, children)
 		end
 	end, "__core")
 
-	local function onScroll(x, y)
+	local function onScroll(y, x)
 		local dir = (y ~= 0) and y or x
 		if dir ~= 0 then
 			if self.down then
@@ -232,6 +232,27 @@ function SpinBox:updateKnob()
 	return self
 end
 
+---@param isY boolean
+function SpinBox:_solveFit(isY)
+	-- Exclude boxKnob from FIT sizing so setting knob height = finalSize.y never causes runaway growth
+	local knob = self.boxKnob
+	local savedIdx = nil
+	if knob then
+		for i = #self.children, 1, -1 do
+			if self.children[i] == knob then
+				savedIdx = i
+				table.remove(self.children, i)
+				break
+			end
+		end
+	end
+	Box.index(self, "_solveFit")(self, isY)
+	if savedIdx and knob then
+		table.insert(self.children, savedIdx, knob)
+		knob:_solveFit(isY)
+	end
+end
+
 ---@generic self
 ---@param self self
 ---@return self
@@ -274,9 +295,12 @@ function SpinBox:setValue(value)
 	local formatted = formatNumber(newValue)
 	local changed = (self.value ~= newValue)
 	self.value = newValue
-	self:setField(formatted)
+	self.field = formatted
+	self.cursor = #formatted
 	if self.down then
 		self:setEditingField(formatted)
+	else
+		self:updateTextField()
 	end
 	if changed then
 		self.VALUE_CHANGED:invoke(newValue)
@@ -293,9 +317,12 @@ function SpinBox:setValueSilent(value)
 	local newValue = self:_sanitizeValue(value)
 	local formatted = formatNumber(newValue)
 	self.value = newValue
-	self:setField(formatted)
+	self.field = formatted
+	self.cursor = #formatted
 	if self.down then
 		self:setEditingField(formatted)
+	else
+		self:updateTextField()
 	end
 	return self
 end
@@ -420,7 +447,11 @@ function SpinBox:setStyleVariant(variant)
 
 	self.variant = variant
 	local style = Style.getStyle(self, variant, "normal")
-	style:newInstance(self, 1)
+	if self.sprites[1] then
+		self.sprites[1]:setStyle(style)
+	else
+		style:newInstance(self, 1)
+	end
 
 	if self.boxKnob then
 		self.boxKnob:setStyleVariant(getKnobStyleVariant(self))
@@ -434,6 +465,13 @@ function SpinBox:setStyleVariant(variant)
 	self:updateKnob()
 	self:update("dim")
 	return self
+end
+
+function SpinBox:free()
+	if self.canvas and self.boxKnob then
+		self.canvas.CURSOR_MOVED:remove(self.boxKnob.id)
+	end
+	TextField.index(self, "free")(self)
 end
 
 --────────────────────────-< Layout Parser >-────────────────────────--
@@ -453,6 +491,7 @@ end
 ---@field prefix string?
 ---@field suffix string?
 ---@field placeholder string?
+---@field onChanged (fun(value: number))?
 
 ---@param layout GNUI.Layout
 ---@param canvas GNUI.Canvas
@@ -481,6 +520,10 @@ function SpinBoxAPI.parse(layout, canvas, children, spinBox)
 		box:setValueSilent(tonumber(layout.field))
 	else
 		box:setValueSilent(box.value)
+	end
+
+	if layout.onChanged then
+		box.VALUE_CHANGED:register(layout.onChanged)
 	end
 
 	box:applyApropriateStyle()
