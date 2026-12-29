@@ -280,7 +280,7 @@ function Label:draw(pos, visual)
 		local topY = pos.y + padding.y
 		local bottomY = math.max(topY, pos.y + self.size.y - padding.w - visualH)
 		local alignT = self.textAlignment.y * 0.5 + 0.5
-		local drawY = math.floor(topY + (bottomY - topY) * alignT + self.textOffset.y + 0.5)
+		local drawY = math.floor(topY + (bottomY - topY) * alignT + self.textOffset.y + 0.5) - 2
 
 		local drawX = pos.x + padding.x + self.textOffset.x
 		local wrapLimit = math.huge

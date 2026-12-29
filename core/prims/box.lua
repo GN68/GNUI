@@ -889,7 +889,7 @@ end
 
 ---Returns the first box with that given name, through its entirey hierarchy.
 ---@param name string
----@return GNUI.Box?
+---@return GNUI.Box
 function Box:getChild(name) 
 	return searchChild(self, name)
 end

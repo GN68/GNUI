@@ -37,8 +37,8 @@ return {
 				normal = {
 					type = "quad",
 					texturePath = atlas,
-					uv = vec(2,11,3,12),
-					sizing="STRETCH"
+					uv = vec(2, 11, 3, 12),
+					sizing = "STRETCH",
 				},
 			},
 			none = {
@@ -49,7 +49,7 @@ return {
 			},
 		},
 		button = {
-			default = {
+			white = {
 				normal = {
 					type = "nineslice",
 					texturePath = atlas,
@@ -81,11 +81,11 @@ return {
 					textColor = "#141414",
 				},
 			},
-			secondary = {
+			default = {
 				normal = {
 					type = "nineslice",
 					texturePath = atlas,
-					uv = vec(21,0,25,4),
+					uv = vec(21, 0, 25, 4),
 					border = vec(2, 2, 2, 2),
 					padding = vec(1, 1, 1, 1),
 					expand = vec(1, 1, 1, 1),
@@ -95,7 +95,7 @@ return {
 				hovered = {
 					type = "nineslice",
 					texturePath = atlas,
-					uv = vec(25,0,29,4),
+					uv = vec(25, 0, 29, 4),
 					border = vec(2, 2, 2, 2),
 					padding = vec(1, 1, 1, 1),
 					expand = vec(1, 1, 1, 1),
@@ -105,12 +105,38 @@ return {
 				pressed = {
 					type = "nineslice",
 					texturePath = atlas,
-					uv = vec(29,0,33,4),
+					uv = vec(29, 0, 33, 4),
 					border = vec(2, 2, 2, 2),
 					padding = vec(1, 1, 1, 1),
 					expand = vec(1, 1, 1, 1),
 					textAlignment = vec(0, 0),
 					textColor = "#C4C4C4",
+				},
+			},
+			flat = {
+				normal = {
+					type = "quad",
+					texturePath = atlas,
+					uv = vec(2, 11, 3, 12),
+					textAlignment = vec(0, 0),
+					sizing = "STRETCH",
+					textColor = "#000000",
+				},
+				hovered = {
+					type = "quad",
+					texturePath = atlas,
+					uv = vec(2, 11, 3, 12),
+					textAlignment = vec(0, 0),
+					sizing = "STRETCH",
+					textColor = "#000000",
+				},
+				pressed = {
+					type = "quad",
+					texturePath = atlas,
+					uv = vec(2, 11, 3, 12),
+					textAlignment = vec(0, 0),
+					sizing = "STRETCH",
+					textColor = "#000000",
 				},
 			},
 		},
@@ -244,8 +270,7 @@ return {
 					uv = vec(1, 5, 3, 8),
 					textColor = "#9B9B9B",
 					border = vec(1, 1, 1, 2),
-					padding = vec(2, 2, 9, 2),
-					minSize = vec(18, 13),
+					padding = vec(2, 1, 9, 0),
 					textAlignment = vec(-1, 0),
 				},
 				normal = {
@@ -253,8 +278,7 @@ return {
 					texturePath = atlas,
 					uv = vec(1, 5, 3, 8),
 					border = vec(1, 1, 1, 2),
-					padding = vec(2, 2, 9, 2),
-					minSize = vec(18, 13),
+					padding = vec(2, 1, 9, 0),
 					textAlignment = vec(-1, 0),
 				},
 				active = {
@@ -262,8 +286,7 @@ return {
 					texturePath = atlas,
 					uv = vec(5, 5, 7, 8),
 					border = vec(1, 1, 1, 2),
-					padding = vec(2, 2, 9, 2),
-					minSize = vec(18, 13),
+					padding = vec(2, 1, 9, 0),
 					textAlignment = vec(-1, 0),
 				},
 				invalid = {
@@ -271,8 +294,7 @@ return {
 					texturePath = atlas,
 					uv = vec(9, 5, 11, 8),
 					border = vec(1, 1, 1, 2),
-					padding = vec(2, 2, 9, 2),
-					minSize = vec(18, 13),
+					padding = vec(2, 1, 9, 0),
 					textAlignment = vec(-1, 0),
 				},
 				knobLength = 7,

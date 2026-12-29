@@ -86,9 +86,11 @@ local function getKnobLength(box)
 	if box.knobLength then
 		return box.knobLength
 	end
-	local ok, len = pcall(Style.getStyleFromBox, box, "knobLength")
-	if ok and type(len) == "number" then
-		return len
+	if box.variant then
+		local ok, len = pcall(Style.getStyleFromBox, box, "knobLength")
+		if ok and type(len) == "number" then
+			return len
+		end
 	end
 	return 7
 end
@@ -177,6 +179,7 @@ function SpinBoxAPI.new(box, canvas, children)
 	self.field = formatNumber(self.value)
 	self.editingField = self.field
 	self:setText(self.field)
+	self:setStyleVariant("default")
 	self:updateKnob()
 
 	return self

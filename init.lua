@@ -18,7 +18,6 @@ local utils = require(BASE..".utils") ---@type GNUI.utils
 
 
 
-
 ---@class GNUIAPI
 ---@field Core GNUI.CoreAPI
 ---@field Layout GNUI.LayoutAPI
@@ -33,6 +32,7 @@ for _, path in ipairs(utils.listFiles(BASE..".presets")) do
 end
 
 local customPresetName = next(PRESETS)
+
 
 assert(PRESETS[customPresetName],"GNUI setup preset '"..customPresetName.."' does not exist")
 ---@type GNUI.config
