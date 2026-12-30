@@ -377,7 +377,6 @@ end
 
 --────────────────────────-< Selection & Undo Helpers >-────────────────────────--
 
----@private
 function TextField:_pushUndo()
 	local stack = self._undoStack
 	stack[#stack + 1] = { text = self.editingField, cursor = self.cursor, anchor = self.selectionAnchor }
@@ -462,7 +461,6 @@ function TextField:deleteSelection()
 	self.selectionAnchor = nil
 end
 
----@private
 ---@param str string
 function TextField:_insertText(str)
 	if self:hasSelection() then
@@ -480,7 +478,6 @@ function TextField:_insertText(str)
 	self.selectionAnchor = nil
 end
 
----@private
 ---@param shift boolean
 function TextField:_updateSelectionBeforeMove(shift)
 	if shift then
@@ -492,7 +489,6 @@ function TextField:_updateSelectionBeforeMove(shift)
 	end
 end
 
----@private
 ---@param dir integer -1 or 1
 ---@param ctrl boolean
 ---@param shift boolean
@@ -524,7 +520,6 @@ function TextField:_moveCursorHorizontal(dir, ctrl, shift)
 	end
 end
 
----@private
 ---@param dir integer -1 (up) or 1 (down)
 ---@param shift boolean
 function TextField:_moveCursorVertical(dir, shift)
@@ -556,7 +551,6 @@ function TextField:_moveCursorVertical(dir, shift)
 	end
 end
 
----@private
 ---@param absPoint Vector2
 ---@param extendSelection boolean
 function TextField:_placeCursorFromPoint(absPoint, extendSelection)

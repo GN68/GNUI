@@ -267,7 +267,7 @@ function Label:draw(pos, visual)
 			self.cachedFont = curFont
 			self.cachedSize = utils.getTextSize(self.text, wrapLimit, shouldWrap) * scale
 		end
-		local size = self.cachedSize
+		local size = self.cachedSize ---@cast size Vector2
 		local fontH = curFont and (curFont:getHeight() * scale) or size.y
 		-- Single-line text visual height is font:getHeight() (without extra lineHeight leading)
 		local visualH = size.y

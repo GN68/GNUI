@@ -25,7 +25,7 @@ local gncommon = require(cfg.GN_COMMON) ---@type GNCommon
 ---@field textOffset Vector2
 ---
 ---@field pos Vector2
----@field layer number
+---@field layer (integer|string)?
 ---@field size Vector2
 ---@field minSize Vector2
 ---@field crop Vector4
@@ -91,7 +91,7 @@ function Sprite:setBox(box, layer)
 	if existing and existing ~= self and existing.free then
 		existing:free()
 	end
-	self.layer = layer
+	self.layer = self.index
 	self.display = box.canvas.display
 	self.taskID = box.canvas.display:newSprite(box.visualID)
 	self.labelID = box.canvas.display:newLabel(box.visualID)
@@ -150,7 +150,7 @@ end
 function Sprite:setCrop(l, t, r, b)
 	---@cast self GNUI.Sprite
 	if l then
-		if t then
+		if t and r and b then
 			if self.crop.x == l and self.crop.y == t and self.crop.z == r and self.crop.w == b then
 				return self
 			end
@@ -176,7 +176,7 @@ function Sprite:setTextVisible(visible)
 end
 
 ---@overload fun(self: GNUI.Sprite)
----@param text string
+---@param text string|GNUI.Text[]
 function Sprite:setText(text)
 	---@cast self GNUI.Sprite
 	if text then

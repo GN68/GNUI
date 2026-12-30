@@ -64,13 +64,15 @@ function DropdownAPI.new(box, canvas, children)
 	self.VALUE_CHANGED = Event.new()
 	self:setLayout("HORIZONTAL_REVERSED")
 
-	self.arrowButton = self:parse({
+	local arrowButton = self:parse({
 		type = "button",
 		captureInput = false,
 		sizing = { "FIXED", "FILL" },
 		text = "+",
 		size = vec(11, 0),
 	})
+	---@cast arrowButton GNUI.Widget.Button
+	self.arrowButton = arrowButton
 
 	local popup = canvas:parse({
 		style = "opaque",
@@ -126,7 +128,7 @@ function DropdownAPI.new(box, canvas, children)
 	if children then
 		for _, child in ipairs(children) do
 			if child.text and child.text[1] then
-				self:addEntry(child.text[1])
+				self:addEntry(child.text[1] --[[@as string]])
 				child:free()
 			end
 		end
@@ -149,6 +151,7 @@ end
 ---@private
 function Dropdown:_reindexEntries()
 	for i, btn in ipairs(self.entryButtons) do
+		---@cast btn any
 		btn.entryIndex = i
 		btn:setChildIndex(i)
 	end
@@ -207,7 +210,8 @@ function Dropdown:addEntry(text, index)
 	self:_reindexEntries()
 
 	entryButton.PRESSED:register(function()
-		self:setValue(entryButton.entryIndex)
+		local b = entryButton ---@cast b any
+		self:setValue(b.entryIndex)
 		self:release()
 	end)
 

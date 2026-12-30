@@ -52,8 +52,10 @@ local function snap(value, step, offset)
 	return math.floor((value + offset) / step + 0.5) * step - offset
 end
 
+---@return number
 local function getKnobLength(box)
 	local len = box.knobLength or Style.getStyleFromBox(box, "knobLength")
+	---@cast len number
 	if len == -1 then
 		return box.isVertical and box.boxKnob.finalSize.x or box.boxKnob.finalSize.y
 	end
@@ -128,7 +130,6 @@ function SliderAPI.new(box, canvas, children)
 	return self
 end
 
----@private
 ---@param localPos Vector2
 function Slider:_setFromLocalPos(localPos)
 	local knobLength = getKnobLength(self)
@@ -172,7 +173,6 @@ end
 
 function Slider:updateKnob()
 	local knobLength = getKnobLength(self)
-	---@cast knobLength number
 	local padding = self:getPadding()
 	local hasRange = self.max > self.min
 	local knobW = self.isVertical and math.max(0, self.finalSize.x - padding.x - padding.z) or knobLength

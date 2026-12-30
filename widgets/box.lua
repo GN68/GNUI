@@ -13,7 +13,7 @@ local TrueBoxAPI = require(BASE .. ".core.prims.box") ---@type GNUI.Primitive.Bo
 local Layout = require(cfg.LAYOUT .. ".init") ---@type GNUI.LayoutAPI
 local Theme = require(cfg.THEME .. ".init") ---@type GNUI.ThemeAPI
 
----@class GNUI.BoxAPI : GNUI.Primitive.BoxAPI
+---@class GNUI.BoxAPI : GNUI.Primitive.BoxAPI, GNUI.Box
 local BoxAPI = {}
 
 setmetatable(BoxAPI, {

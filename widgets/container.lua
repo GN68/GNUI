@@ -74,8 +74,9 @@ end
 ---@param children GNUI.Box[]?
 ---@return GNUI.Widget.Container
 function ContainerAPI.new(box, canvas, children)
-	if not canvas and box and box.display then
-		canvas = box
+	local boxAny = box ---@cast boxAny any
+	if not canvas and boxAny and boxAny.display then
+		canvas = boxAny
 		---@cast canvas GNUI.Canvas
 		box = Box.new(canvas)
 	end

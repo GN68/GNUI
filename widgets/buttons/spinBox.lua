@@ -196,7 +196,6 @@ function SpinBox:getEffectiveStep()
 	return 0.1
 end
 
----@private
 ---@param offset Vector2
 ---@param startValue number
 function SpinBox:_processKnobDrag(offset, startValue)
@@ -498,7 +497,7 @@ end
 
 ---@param layout GNUI.Layout
 ---@param canvas GNUI.Canvas
----@param children GNUI.Box[]?
+---@param children GNUI.Box[]
 ---@param spinBox GNUI.Widget.SpinBox?
 ---@return GNUI.Widget.SpinBox
 function SpinBoxAPI.parse(layout, canvas, children, spinBox)

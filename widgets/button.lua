@@ -18,7 +18,7 @@ local ButtonAPI = {}
 
 
 ---@class Event.GNUI.Button.STATE_CHANGED : GN.Event
----@field register fun(self,func:fun(down: boolean))|fun(func:fun(toggle: boolean))
+---@field register fun(self,func:fun(down: boolean),id:any?)
 
 ---@class GNUI.Widget.Button : GNUI.Box
 ---@field down boolean

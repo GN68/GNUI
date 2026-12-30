@@ -61,7 +61,6 @@ function CheckboxAPI.new(box, canvas, children)
 	return self
 end
 
----@private
 function Checkbox:_updateLabel()
 	local mark = self.checked and "[x] " or "[ ] "
 	local txt = self.label or ""

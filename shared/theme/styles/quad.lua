@@ -58,6 +58,7 @@ end)
 ---@field color Vector3
 ---@field textColor Vector3
 ---@field uv Vector4
+---@field sizing GNUI.Sprite.Quad.SizingMode?
 local QuadStyle = {}
 QuadStyle.__index = function (t,i)
 	return rawget(t,i) or QuadStyle[i] or SpriteStyle.index(i)

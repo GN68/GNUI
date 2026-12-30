@@ -14,6 +14,7 @@ GN_COMMON = "",
 UTILS = "",
 
 EVENT = "",
+PRESET_TYPE = nil,
 --────────────────────────-< END OF CONFIG >-────────────────────────--
 }
 

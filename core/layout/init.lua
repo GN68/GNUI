@@ -1,3 +1,4 @@
+---@diagnostic disable: duplicate-doc-field
 ---@class GNUI.LayoutAPI
 local LayoutAPI = {}
 

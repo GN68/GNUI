@@ -341,8 +341,8 @@ function Canvas:getMousePos()
 end
 
 ---Love2D Exclusive
-function Canvas:draw(graphics)
-	self.display:draw(graphics)
+function Canvas:draw()
+	self.display:draw()
 end
 
 return CanvasAPI

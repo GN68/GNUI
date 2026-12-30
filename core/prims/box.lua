@@ -62,7 +62,7 @@ local BoxAPI = {}
 ---@field offsetPos Vector2
 ---@field pos Vector2
 ---@field size Vector2
----@field minSize Vector2
+---@field minSize Vector2?
 ---@field maxSize Vector2
 ---@field padding Vector4
 ---@field margin Vector4
@@ -112,15 +112,18 @@ local BoxAPI = {}
 ---@field absMargin Vector4
 ---@field absBounds Vector4
 ---
----@field text string[]
+---@field text (string|GNUI.Text[])[]
 ---@field textColor Vector3
 ---@field textScale number
 ---@field textAlignment Vector2
 ---@field wrapText boolean
 ---
----@field flaggedUpdate boolean
+---@field flaggedUpdate integer|false
 ---@field canvas GNUI.Canvas
 ---
+---@field __type string?
+---@field name string?
+---@field textOffset Vector2?
 ---@field variant string?
 ---@field visualID integer
 ---@field sprites table<any,GNUI.Sprite> # middle man style handling
@@ -267,7 +270,7 @@ function BoxAPI.new(canvas)
 end
 
 
----@param name string
+---@param name string?
 ---@return GNUI.Box
 function Box:setName(name)
 	if self.parent and self.name then
@@ -769,7 +772,8 @@ end
 ---
 ---NOTE: this is Figura exclusive
 function Box:getModelPart()
-	self.canvas.display:getModelPart(self.visualID)
+	local d = self.canvas.display ---@cast d any
+	d:getModelPart(self.visualID)
 end
 
 
@@ -850,9 +854,6 @@ local function searchChild(box, name)
 end
 
 
----@generic self
----@param self self
----@return self
 ---Frees and removes all children from this box.
 ---@generic self
 ---@param self self
@@ -889,7 +890,7 @@ end
 
 ---Returns the first box with that given name, through its entirey hierarchy.
 ---@param name string
----@return GNUI.Box
+---@return GNUI.Box?
 function Box:getChild(name) 
 	return searchChild(self, name)
 end
@@ -932,7 +933,7 @@ end
 ---@generic self
 ---@param self self
 ---@return self
----@param text string
+---@param text string|GNUI.Text[]
 ---@param slot (integer|string)?
 function Box:setText(text, slot)
 	---@cast self GNUI.Box
@@ -1069,13 +1070,15 @@ end
 
 ---Sets the tint color of this box.
 ---@overload fun(self: self, rgb: Vector3): self
----@param r number|Vector3
+---@param r number|Vector3|string
 ---@param g number?
 ---@param b number?
 ---@generic self
 ---@param self self
 ---@return self
 function Box:setColor(r, g, b)
+	---@cast self GNUI.Box
+	---@cast r any
 	local clr = type(r) == "string" and gncommon.color(r).xyz or gncommon.vec3(r, g, b)
 	if self.color ~= clr then
 		self.color = clr
@@ -1247,6 +1250,7 @@ end
 ---@param self self
 ---@return self
 function Box:calculateBounds()
+	---@cast self GNUI.Box
 	if self.canvas then
 		calculateBounds(self.canvas)
 	else
