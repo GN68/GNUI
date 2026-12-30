@@ -29,6 +29,7 @@ local DropdownAPI = {}
 ---@field entryButtons GNUI.Widget.Button[]
 ---@field value integer
 ---@field placeholder string
+---@field hiddenSelected boolean
 ---@field VALUE_CHANGED Event.GNUI.Dropdown.ValueChanged
 local Dropdown = {}
 Dropdown.__index = function(t, i)
@@ -54,7 +55,7 @@ function DropdownAPI.new(box, canvas, children)
 	setmetatable(self, Dropdown)
 
 	self:setTextAlignment(-1, 0)
-
+	
 	self.toggle = true
 	self.value = 0
 	self.entries = {}
@@ -140,7 +141,7 @@ function Dropdown:_getEntryStyleVariant()
 			return styleVariant
 		end
 	end
-	return "secondary"
+	return "default"
 end
 
 ---@private
@@ -170,7 +171,7 @@ end
 ---@private
 function Dropdown:_updateDisplayText()
 	local entryText = self.entries[self.value]
-	if entryText ~= nil then
+	if entryText ~= nil and not self.hiddenSelected then
 		Box.setText(self, entryText)
 	else
 		Box.setText(self, self.placeholder or "")
@@ -337,6 +338,16 @@ function Dropdown:setText(text, slot)
 	return self
 end
 
+---@generic self
+---@param self self
+---@return self
+function Dropdown:setHiddenSelected(hidden)
+	---@cast self GNUI.Widget.Dropdown
+	self.hiddenSelected = hidden
+	self:_updateDisplayText()
+	return self
+end
+
 ---@param variant string?
 ---@generic self
 ---@param self self
@@ -384,6 +395,7 @@ end
 ---@field entries string[]?
 ---@field value integer?
 ---@field placeholder string?
+---@field hiddenSelected boolean?
 ---@field onChanged (fun(index: integer, text: string))?
 
 ---@param layout any
@@ -406,6 +418,11 @@ function DropdownAPI.parse(layout, canvas, children, button)
 	if layout.value then
 		self:setValueSilent(layout.value)
 	end
+	
+	if type(layout.hiddenSelected) == "boolean" then
+		self:setHiddenSelected(layout.hiddenSelected)
+	end
+	
 	if layout.onChanged then
 		self.VALUE_CHANGED:register(layout.onChanged)
 	end
