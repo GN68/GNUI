@@ -104,7 +104,7 @@ function DropdownAPI.new(box, canvas, children)
 
 		self.canvas.MOUSE_INPUT:register(function(button, state)
 			if state == 1 then
-				local cursorPos = self.canvas.cursorPos
+				local cursorPos = self.canvas.mousePos
 				if cursorPos and not self:isPosInboundingBox(cursorPos) and not self.popup:isPosInboundingBox(cursorPos) then
 					self:release()
 				end

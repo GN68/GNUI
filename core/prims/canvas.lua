@@ -137,8 +137,8 @@ function Canvas:flushUpdates()
 			end
 		end
 	end
-	if hadUpdates and self.cursorPos then
-		local newHoveredBox = findHoveredBox(self, self.cursorPos)
+	if hadUpdates and self.mousePos then
+		local newHoveredBox = findHoveredBox(self, self.mousePos)
 		if self.hoveredBox ~= newHoveredBox then
 			if self.hoveredBox then
 				self.hoveredBox.isHovered = false
@@ -209,15 +209,15 @@ end
 ---@return GNUI.Canvas
 function Canvas:setCursorPos(x, y)
 	local newCursorPos = gncommon.vec2(x, y)
-	if self.cursorPos ~= newCursorPos then
-		local lastCursorPos = self.cursorPos
+	if self.mousePos ~= newCursorPos then
+		local lastCursorPos = self.mousePos
 		local cursorVel = newCursorPos - (lastCursorPos or newCursorPos)
 
-		self.cursorPos = newCursorPos
+		self.mousePos = newCursorPos
 
-		local newHoveredBox = findHoveredBox(self, self.cursorPos)
+		local newHoveredBox = findHoveredBox(self, self.mousePos)
 
-		self.CURSOR_MOVED:invoke(self.cursorPos, cursorVel)
+		self.CURSOR_MOVED:invoke(self.mousePos, cursorVel)
 
 		if self.hoveredBox ~= newHoveredBox then
 			if self.hoveredBox then
@@ -332,6 +332,12 @@ end
 ---@param callback fun()
 function Canvas:callNextFrame(callback)
 	self.nextFrameCallbacks[#self.nextFrameCallbacks + 1] = callback
+end
+
+---Returns the mouse position, in the screen's units
+---@return Vector2
+function Canvas:getMousePos()
+	return self.mousePos
 end
 
 ---Love2D Exclusive

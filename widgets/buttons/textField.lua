@@ -186,8 +186,8 @@ function TextFieldAPI.new(box, canvas, children)
 		end
 
 		-- Place cursor at click position if cursorPos is available
-		if self.canvas and self.canvas.cursorPos and self:isPosInboundingBox(self.canvas.cursorPos) then
-			self:_placeCursorFromPoint(self.canvas.cursorPos, false)
+		if self.canvas and self.canvas.mousePos and self:isPosInboundingBox(self.canvas.mousePos) then
+			self:_placeCursorFromPoint(self.canvas.mousePos, false)
 		else
 			self.cursor = #self.editingField
 		end
@@ -345,9 +345,9 @@ function TextFieldAPI.new(box, canvas, children)
 
 		self.canvas.MOUSE_INPUT:register(function(button, state)
 			if self.canvas.hoveredBox == self then
-				if button == 0 and state == 1 and self.canvas.cursorPos then
+				if button == 0 and state == 1 and self.canvas.mousePos then
 					local shift = self.canvas.isShiftDown and self.canvas:isShiftDown()
-					self:_placeCursorFromPoint(self.canvas.cursorPos, shift)
+					self:_placeCursorFromPoint(self.canvas.mousePos, shift)
 					self:updateTextField(false)
 				end
 				return true

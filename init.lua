@@ -69,28 +69,13 @@ end
 Theme.importTheme(BASE..".shared.theme.defaults.gnui")
 
 local screen
-GNUIAPI.scale = 1
-
----@param scale number
-function GNUIAPI.setScale(scale)
-	GNUIAPI.scale = (scale and scale > 0) and scale or 1
-	if screen then
-		screen:setSize(utils.getScreenSize() / GNUIAPI.scale)
-	end
-end
 
 ---@return GNUI.Canvas
 function GNUIAPI.getScreen()
-	if screen then
-		return screen
-	else
+	if not screen then
 		screen = Core.newCanvas()
-		screen.FLUSH_UPDATES:register(function ()
-			screen:setSize(utils.getScreenSize() / GNUIAPI.scale)
-		end)
-
-		return screen
 	end
+	return screen
 end
 
 

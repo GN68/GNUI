@@ -100,7 +100,7 @@ function SliderAPI.new(box, canvas, children)
 	end)
 
 	self.BUTTON_DOWN:register(function()
-		local cursorPos = self.canvas and self.canvas.cursorPos
+		local cursorPos = self.canvas and self.canvas.mousePos
 		if cursorPos then
 			-- Jump to clicked position if click is outside the knob
 			local localPos = cursorPos - self.absPos

@@ -44,7 +44,7 @@ local BoxAPI = {}
 ---@field register fun(self,func:fun(button:integer,state:integer))
 
 ---@class GNUI.Box.Event.ScrollInput : GN.Event
----@field register fun(self,func:(fun(x:integer,y:integer):boolean?),id:any?)
+---@field register fun(self,func:(fun(y:integer,x:integer):boolean?),id:any?)
 
 ---@class GNUI.Box.Event.CursorPresenceChanged : GN.Event
 ---@field register fun(self,func:fun(inside: boolean))

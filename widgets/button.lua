@@ -103,7 +103,7 @@ function Button:applyButtonAction(button, state)
 			if not self.toggle then
 				self.down = false
 				self.STATE_CHANGED:invoke(false)
-				local cursorPos = self.canvas and self.canvas.cursorPos
+				local cursorPos = self.canvas and self.canvas.mousePos
 				if not cursorPos or self:isPosInboundingBox(cursorPos) then
 					self.PRESSED:invoke()
 				end
