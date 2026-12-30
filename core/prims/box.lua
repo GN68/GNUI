@@ -186,7 +186,7 @@ function BoxAPI.new(canvas)
 		finalPos = vec(0, 0),
 		finalSize = vec(0, 0),
 		finalMinSize = vec(0, 0),
-		finalMaxSize = vec(0, 0),
+		finalMaxSize = vec(math.huge, math.huge),
 		finalPadding = vec(0, 0, 0, 0),
 		finalMargin = vec(0, 0, 0, 0),
 		finalChildGap = 0,
@@ -571,8 +571,8 @@ end
 ---@return self
 function Box:setMaximumSize(x, y)
 	---@cast self GNUI.Box
-	self.maxSize = gncommon.vec2(x, y, self.maxSize)
-	self.finalMaxSize = self.maxSize -- lmao
+	self.maxSize = (x or y) and gncommon.vec2(x, y, self.maxSize) or vec(math.huge, math.huge)
+	self.finalMaxSize = self.maxSize:copy()
 	self:update("dim")
 	return self
 end
@@ -1556,6 +1556,7 @@ function Box:_solveFit(isY)
 			self.finalSize[x] = math.max(self.finalMinSize[x], res[x])
 		end
 	end
+	self.finalSize[x] = math.min(self.finalSize[x], self.finalMaxSize[x])
 end
 
 
@@ -1575,6 +1576,7 @@ function Box:_solveFill(isY)
 		local remaining = self.finalSize[x] - padding[x] - padding[z]
 		local fillers = {}
 		local minSizes = {}
+		local maxSizes = {}
 
 		local visibleChildCount = 0
 		for _, child in ipairs(self.children) do
@@ -1584,7 +1586,8 @@ function Box:_solveFill(isY)
 				if child.sizing[x] == "FILL" then
 					local idx = #fillers + 1
 					fillers[idx] = child
-					minSizes[idx] = child.finalMinSize[x] or 0
+					maxSizes[idx] = child.finalMaxSize[x] or math.huge
+					minSizes[idx] = math.min(child.finalMinSize[x] or 0, maxSizes[idx])
 				else
 					remaining = remaining - child.finalSize[x]
 				end
@@ -1601,19 +1604,27 @@ function Box:_solveFill(isY)
 				local share = math.max(0, remaining) / unlockedCount
 				local anyLocked = false
 				for i, child in ipairs(fillers) do
-					if not locked[i] and minSizes[i] >= share then
-						local allowed = math.max(0, remaining)
-						child.finalSize[x] = math.min(minSizes[i], allowed)
-						remaining = remaining - child.finalSize[x]
-						locked[i] = true
-						unlockedCount = unlockedCount - 1
-						anyLocked = true
+					if not locked[i] then
+						if minSizes[i] >= share then
+							local allowed = math.max(0, remaining)
+							child.finalSize[x] = math.min(minSizes[i], allowed, maxSizes[i])
+							remaining = remaining - child.finalSize[x]
+							locked[i] = true
+							unlockedCount = unlockedCount - 1
+							anyLocked = true
+						elseif maxSizes[i] <= share then
+							child.finalSize[x] = maxSizes[i]
+							remaining = remaining - child.finalSize[x]
+							locked[i] = true
+							unlockedCount = unlockedCount - 1
+							anyLocked = true
+						end
 					end
 				end
 				if not anyLocked then
 					for i, child in ipairs(fillers) do
 						if not locked[i] then
-							child.finalSize[x] = share
+							child.finalSize[x] = math.min(share, maxSizes[i])
 						end
 					end
 					break
@@ -1628,12 +1639,18 @@ function Box:_solveFill(isY)
 				local childMax = math.max(0, maxAvail - m[x] - m[z])
 				local minSz = math.max(child.finalMinSize[x] or 0, child.finalSize[x] or 0)
 				local target = self.finalSize[x] - padding[x] - padding[z] - m[x] - m[z]
-				child.finalSize[x] = math.min(math.max(minSz, target), childMax)
+				child.finalSize[x] = math.min(math.max(minSz, target), childMax, child.finalMaxSize[x])
 			end
 		end
 	end
 	if type(self.layout) == "table" and self.layout.size and self.sizing[x] ~= "FIT" then
 		self.layout.size(self, self.children, isY)
+		self.finalSize[x] = math.min(self.finalSize[x], self.finalMaxSize[x])
+		for _, child in ipairs(self.children) do
+			if child.visible then
+				child.finalSize[x] = math.min(child.finalSize[x], child.finalMaxSize[x])
+			end
+		end
 	end
 	for _, child in ipairs(self.children) do child:_solveFill(isY) end
 	if isY and self.layout == "VERTICAL_WRAP" and self.sizing.x == "FIT" then
