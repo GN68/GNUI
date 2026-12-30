@@ -75,12 +75,14 @@ function DropdownAPI.new(box, canvas, children)
 	local popup = canvas:parse({
 		style = "opaque",
 		layout = "VERTICAL",
-		sizing = { "FIXED", "FIT" },
+		sizing = { "FIT", "FIT" },
 	})
 	popup:setVisible(false)
 	self.popup = popup
 
 	local function syncPopupTransform()
+		local popPad = popup:getPadding()
+		popup:setMinimumSize(math.max(0, self.finalSize.x - popPad.x - popPad.z), 0)
 		local popH = popup.finalSize.y
 		local canvasH = self.canvas and self.canvas.finalSize.y or math.huge
 		local targetY = self.absPos.y + self.finalSize.y
@@ -89,7 +91,6 @@ function DropdownAPI.new(box, canvas, children)
 			targetY = self.absPos.y - popH
 		end
 		popup:setPos(self.absPos.x, targetY)
-		popup:setSize(self.finalSize.x, -1)
 	end
 
 	self.SIZE_CHANGED:register(syncPopupTransform)
@@ -98,7 +99,8 @@ function DropdownAPI.new(box, canvas, children)
 	self.BUTTON_DOWN:register(function()
 		if self.arrowButton then self.arrowButton:setText("-") end
 		popup:setVisible(true)
-		popup:setSize(self.finalSize.x, -1)
+		local popPad = popup:getPadding()
+		popup:setMinimumSize(math.max(0, self.finalSize.x - popPad.x - popPad.z), 0)
 		popup:forceUpdate()
 		syncPopupTransform()
 		popup:setChildIndex(#self.canvas.children)
