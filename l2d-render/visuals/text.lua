@@ -260,11 +260,12 @@ function Label:draw(pos, visual)
 		local scale = self.scale or 1
 		local finalWidth = math.max(0, self.size.x - padding.x - padding.z)
 		local shouldWrap = self.wrapText and finalWidth > 10
+		local wrapLimit = shouldWrap and (finalWidth / scale + 1e-5) or math.huge
 
 		local curFont = love.graphics.getFont()
 		if not self.cachedSize or self.cachedFont ~= curFont then
 			self.cachedFont = curFont
-			self.cachedSize = utils.getTextSize(self.text, finalWidth / scale, shouldWrap) * scale
+			self.cachedSize = utils.getTextSize(self.text, wrapLimit, shouldWrap) * scale
 		end
 		local size = self.cachedSize
 		local fontH = curFont and (curFont:getHeight() * scale) or size.y
@@ -283,10 +284,8 @@ function Label:draw(pos, visual)
 		local drawY = math.floor(topY + (bottomY - topY) * alignT + self.textOffset.y + 0.5) - 2
 
 		local drawX = pos.x + padding.x + self.textOffset.x
-		local wrapLimit = math.huge
 		local alignMode = "left"
 		if shouldWrap then
-			wrapLimit = finalWidth / scale
 			alignMode = self.textAlignment.x == -1 and "left" or (self.textAlignment.x == 0 and "center" or "right")
 		else
 			local alignX = self.textAlignment.x * 0.5 + 0.5

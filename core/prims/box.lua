@@ -1491,7 +1491,7 @@ function Box:_solveFit(isY)
 		local textComp = 0
 
 		if next(self.text) ~= nil then
-			local availW = isY and ((self.finalSize.x - padding.x - padding.z) / self.textScale) or math.huge
+			local availW = isY and (((self.finalSize.x - padding.x - padding.z) / self.textScale) + 1e-5) or math.huge
 			local ts = utils.getTextSize(self.text[next(self.text)] or "", availW, self.wrapText) * self.textScale
 			textComp = isY and ts.y or ts.x
 		end
