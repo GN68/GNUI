@@ -120,7 +120,7 @@ function CheckboxAPI.parse(layout, canvas, children, checkbox)
 	---@cast self GNUI.Widget.Checkbox
 
 	if not layout.style then
-		self:setStyleVariant("secondary")
+		self:setStyleVariant("default")
 	end
 	self.label = tostring(layout.label or layout.text or "")
 	self:setChecked(layout.checked == true, true)
